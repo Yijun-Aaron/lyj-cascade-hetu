@@ -1,6 +1,6 @@
 import argparse
 import ssl
-from typing import Any, Optional
+from typing import Any, Optional, Dict
 import time
 import torch
 from fastapi import FastAPI, Request
@@ -12,7 +12,10 @@ import os
 import math
 import traceback
 import random
-from hetu_dit.engine.async_serving_engine import AsyncServingEngine
+import aiohttp
+from PIL import Image
+import io
+from hetu_dit.engine.async_serving_engine import AsyncServingEngine, executor_timing_logs, executor_timing_lock, wait_for_executor_timing
 from hetu_dit.config import hetuDiTArgs, EngineConfig, InputConfig, ServingConfig
 from diffusers import StableDiffusion3Pipeline
 from diffusers import CogVideoXPipeline
@@ -39,6 +42,390 @@ results_store = {}
 
 PROFILE_ON_STARTUP = False
 PROFILE_REPEAT_TIMES = 1
+
+# Task logging storage
+task_logs = {}
+task_logs_lock = threading.Lock()
+LOG_FILE_PATH = os.path.join(
+    os.path.dirname(__file__), "../../scripts/results/task_logs.txt"
+)
+
+
+async def score_image_async(
+    task_id: str, prompt: str, image_path: str, max_retries: int = 3
+):
+    """异步对生成的图片进行打分
+
+    Args:
+        task_id: 任务ID
+        prompt: 提示词
+        image_path: 图片路径
+        max_retries: 最大重试次数
+    """
+    logger.info(
+        f"[Score] Starting to score image for task {task_id}, path: {image_path}"
+    )
+
+    for attempt in range(max_retries):
+        try:
+            # 在打分前再次验证图片完整性
+            try:
+                with Image.open(image_path) as img:
+                    img.verify()
+                with Image.open(image_path) as img:
+                    img.load()
+            except Exception as img_error:
+                logger.warning(
+                    f"[Score] Task {task_id} - Image verification before scoring failed (attempt {attempt+1}/{max_retries}): {img_error}"
+                )
+                if attempt < max_retries - 1:
+                    await asyncio.sleep(0.5)
+                    continue
+                else:
+                    return None
+
+            score_api_url = "http://127.0.0.1:5000/score"
+            payload = {"prompt": prompt, "image_path": image_path}
+
+            logger.debug(
+                f"[Score] Sending request to {score_api_url} with prompt: {prompt[:50]}... (attempt {attempt+1}/{max_retries})"
+            )
+            async with aiohttp.ClientSession() as session:
+                async with session.post(
+                    score_api_url,
+                    json=payload,
+                    proxy=None,
+                    timeout=aiohttp.ClientTimeout(total=30),
+                ) as response:
+                    if response.status == 200:
+                        result = await response.json()
+                        score = result.get("score", None)
+                        logger.info(
+                            f"[Task {task_id}] Image score: {score} (image: {image_path})"
+                        )
+                        return score
+                    else:
+                        error_text = await response.text()
+                        logger.warning(
+                            f"[Score] Task {task_id} - Failed to score image: HTTP {response.status}, Response: {error_text}"
+                        )
+
+                        # 如果是图片截断错误，重试
+                        if "truncated" in error_text.lower() and attempt < max_retries - 1:
+                            logger.warning(
+                                f"[Score] Task {task_id} - Image truncated error, retrying in 0.5s..."
+                            )
+                            await asyncio.sleep(0.5)
+                            continue
+
+                        logger.warning(
+                            f"[Task {task_id}] Failed to score image: HTTP {response.status}"
+                        )
+                        return None
+        except asyncio.TimeoutError:
+            logger.warning(
+                f"[Score] Task {task_id} - Timeout (attempt {attempt+1}/{max_retries})"
+            )
+            if attempt < max_retries - 1:
+                await asyncio.sleep(0.5)
+                continue
+            return None
+        except Exception as e:
+            logger.error(
+                f"[Score] Task {task_id} - Error scoring image (attempt {attempt+1}/{max_retries}): {e}"
+            )
+            if attempt < max_retries - 1:
+                await asyncio.sleep(0.5)
+                continue
+            traceback.print_exc()
+            return None
+
+    return None
+
+
+def write_task_log_to_file(task_id: str, log_data: Dict[str, Any]):
+    """将任务日志写入文件
+
+    Args:
+        task_id: 任务ID
+        log_data: 日志数据字典
+    """
+    try:
+        # 确保results目录存在
+        log_dir = os.path.dirname(LOG_FILE_PATH)
+        os.makedirs(log_dir, exist_ok=True)
+
+        # 构造日志行
+        retry = log_data.get("retry", False)
+        log_line = (
+            f"Prompt: {log_data.get('prompt', 'N/A')}, "
+            f"Image: {log_data.get('image_path', 'N/A')}, "
+            f"Arrival: {log_data.get('arrival_time', 'N/A')}, "
+            f"First Start: {log_data.get('first_start', 'N/A')}, "
+            f"First End: {log_data.get('first_end', 'N/A')}, "
+            f"First Score: {log_data.get('first_score', 'N/A')}, "
+        )
+
+        if retry:
+            log_line += (
+                f"\nSecond Start: {log_data.get('second_start', 'N/A')}, "
+                f"\nSecond End: {log_data.get('second_end', 'N/A')}, "
+                f"Second Score: {log_data.get('second_score', 'N/A')}, "
+            )
+
+        log_line += f"Retry: {retry}\n"
+
+        # 写入文件
+        with open(LOG_FILE_PATH, "a") as f:
+            f.write(log_line)
+            f.write("\n")  # 额外的空行分隔
+
+        logger.debug(f"[Log] Task {task_id} log written to {LOG_FILE_PATH}")
+    except Exception as e:
+        logger.error(f"[Log] Error writing task log for {task_id}: {e}")
+        traceback.print_exc()
+
+
+async def update_task_timing_from_executor(task_id: str, image_path: str):
+    """从 executor_timing_logs 获取时间并更新到 task_logs
+
+    使用 asyncio.Event 确定性地等待 executor 完成，无需轮询。
+
+    Args:
+        task_id: 任务ID
+        image_path: 图片路径
+    """
+    # 查找对应的原始任务ID（处理重试任务情况）
+    original_task_id = task_id
+    is_retry_task = False
+    with task_logs_lock:
+        for orig_id, log_data in task_logs.items():
+            if log_data.get("second_task_id") == task_id:
+                original_task_id = orig_id
+                is_retry_task = True
+                break
+
+        if original_task_id not in task_logs:
+            return
+
+    # 确定性地等待 executor 完成并获取时间
+    timing = await wait_for_executor_timing(task_id)
+    executor_start = timing.get("executor_start")
+    executor_end = timing.get("executor_end")
+
+    # 更新 task_logs
+    with task_logs_lock:
+        if original_task_id not in task_logs:
+            return
+
+        if is_retry_task:
+            # 重试任务，更新 second_start 和 second_end
+            if executor_start:
+                task_logs[original_task_id]["second_start"] = executor_start
+            if executor_end:
+                task_logs[original_task_id]["second_end"] = executor_end
+            # 更新最终图片路径
+            if image_path and image_path != "success":
+                task_logs[original_task_id]["image_path"] = image_path
+            logger.debug(
+                f"[Timing] Updated retry task {original_task_id}: Second Start={executor_start}, Second End={executor_end}"
+            )
+        else:
+            # 首次任务，更新 first_start 和 first_end
+            if executor_start:
+                task_logs[original_task_id]["first_start"] = executor_start
+            if executor_end:
+                task_logs[original_task_id]["first_end"] = executor_end
+            # 更新图片路径
+            if image_path and image_path != "success":
+                task_logs[original_task_id]["image_path"] = image_path
+            logger.debug(
+                f"[Timing] Updated task {original_task_id}: First Start={executor_start}, First End={executor_end}"
+            )
+
+
+def update_task_score(task_id: str, score: float):
+    """更新任务分数到 task_logs
+
+    Args:
+        task_id: 任务ID
+        score: 分数
+    """
+    with task_logs_lock:
+        # 查找对应的原始任务ID
+        original_task_id = task_id
+        is_retry_task = False
+        for orig_id, log_data in task_logs.items():
+            if log_data.get("second_task_id") == task_id:
+                original_task_id = orig_id
+                is_retry_task = True
+                break
+
+        if original_task_id not in task_logs:
+            return
+
+        if is_retry_task:
+            task_logs[original_task_id]["second_score"] = score
+            logger.debug(f"[Score] Updated retry task {original_task_id}: Second Score={score}")
+        else:
+            task_logs[original_task_id]["first_score"] = score
+            logger.debug(f"[Score] Updated task {original_task_id}: First Score={score}")
+
+
+def finalize_and_write_task_log(task_id: str):
+    """完成任务日志并写入文件
+
+    Args:
+        task_id: 任务ID
+    """
+    with task_logs_lock:
+        # 查找对应的原始任务ID
+        original_task_id = task_id
+        for orig_id, log_data in task_logs.items():
+            if log_data.get("second_task_id") == task_id:
+                original_task_id = orig_id
+                break
+
+        if original_task_id in task_logs:
+            log_data = task_logs[original_task_id].copy()
+            write_task_log_to_file(original_task_id, log_data)
+            # 清理已写入的日志
+            del task_logs[original_task_id]
+
+
+async def forward_to_better_model(
+    task_id: str, input_config: InputConfig, original_score: float, target_port: int = 8001
+):
+    """将请求转发到更好的模型服务器重新生成
+
+    Args:
+        task_id: 原始任务ID
+        input_config: 输入配置
+        original_score: 原始模型的得分
+        target_port: 目标服务器端口，默认8001
+    """
+    logger.info(
+        f"[Forward] Task {task_id} - Score {original_score} < 0.7, forwarding to Better Model (port {target_port})"
+    )
+
+    # 获取原始任务的时间信息，传递给 Better Model
+    original_log_data = {}
+    with task_logs_lock:
+        if task_id in task_logs:
+            task_logs[task_id]["retry"] = True
+            task_logs[task_id]["first_score"] = original_score
+            # 复制原始任务的信息
+            original_log_data = {
+                "arrival_time": task_logs[task_id].get("arrival_time"),
+                "first_start": task_logs[task_id].get("first_start"),
+                "first_end": task_logs[task_id].get("first_end"),
+                "first_score": original_score,
+                "image_path": task_logs[task_id].get("image_path"),
+            }
+
+    try:
+        target_api_url = f"http://127.0.0.1:{target_port}/generate"
+
+        # 构造请求参数，添加 original_task_id、is_retry 标记和原始任务信息
+        payload = {
+            "req_id": f"{task_id}_retry",
+            "prompt": input_config.prompt,
+            "negative_prompt": input_config.negative_prompt,
+            "height": input_config.height,
+            "width": input_config.width,
+            "num_frames": input_config.num_frames,
+            "num_inference_steps": 50,
+            "seed": input_config.seed,
+            "original_task_id": task_id,  # 传递原始任务ID
+            "is_retry": True,  # 标记为重试任务
+            # 传递原始任务的时间和分数信息
+            "original_arrival_time": original_log_data.get("arrival_time"),
+            "original_first_start": original_log_data.get("first_start"),
+            "original_first_end": original_log_data.get("first_end"),
+            "original_first_score": original_log_data.get("first_score"),
+        }
+
+        logger.debug(
+            f"[Forward] Sending request to {target_api_url} with prompt: {input_config.prompt[:50]}..."
+        )
+        async with aiohttp.ClientSession() as session:
+            async with session.post(target_api_url, json=payload, proxy=None) as response:
+                if response.status == 202:
+                    result = await response.json()
+                    new_task_id = result.get("task_id", None)
+                    logger.info(
+                        f"[Task {task_id}] Forwarded to Better Model (port {target_port}) with new task_id: {new_task_id}, original score: {original_score}"
+                    )
+                    return new_task_id
+                else:
+                    error_text = await response.text()
+                    logger.error(
+                        f"[Forward] Task {task_id} - Failed to forward: HTTP {response.status}, Response: {error_text}"
+                    )
+                    return None
+    except Exception as e:
+        logger.error(f"[Forward] Task {task_id} - Error forwarding to Better Model: {e}")
+        traceback.print_exc()
+        return None
+
+
+async def verify_image_integrity(
+    image_path: str, task_id: str, max_retries: int = 3
+) -> bool:
+    """验证图片文件完整性
+
+    Args:
+        image_path: 图片文件路径
+        task_id: 任务ID
+        max_retries: 最大重试次数
+
+    Returns:
+        bool: 图片是否完整且可读
+    """
+    for attempt in range(max_retries):
+        try:
+            # 检查文件大小是否稳定（两次检查间隔0.1秒）
+            size1 = os.path.getsize(image_path)
+            await asyncio.sleep(0.1)
+            size2 = os.path.getsize(image_path)
+
+            if size1 != size2:
+                logger.debug(
+                    f"[Verify] Task {task_id} - File size changing (attempt {attempt+1}/{max_retries})"
+                )
+                await asyncio.sleep(0.2)
+                continue
+
+            # 尝试用PIL打开图片验证完整性
+            with Image.open(image_path) as img:
+                img.verify()  # 验证图片完整性
+
+            # 再次打开图片确保可以正常加载（verify后需要重新打开）
+            with Image.open(image_path) as img:
+                img.load()  # 强制加载图片数据
+
+            logger.debug(f"[Verify] Task {task_id} - Image integrity verified successfully")
+            return True
+
+        except (OSError, IOError) as e:
+            logger.debug(
+                f"[Verify] Task {task_id} - Image verification failed (attempt {attempt+1}/{max_retries}): {str(e)}"
+            )
+            if attempt < max_retries - 1:
+                await asyncio.sleep(0.3)
+            else:
+                logger.warning(
+                    f"[Verify] Task {task_id} - Image verification failed after {max_retries} attempts"
+                )
+                return False
+        except Exception as e:
+            logger.error(
+                f"[Verify] Task {task_id} - Unexpected error during verification: {str(e)}"
+            )
+            traceback.print_exc()
+            return False
+
+    return False
 
 
 def _update_result(task_id: str, *, status: str, output: Optional[str] = None) -> None:
@@ -153,7 +540,6 @@ async def process_queue():
                 _log_parallel_parameters(task_id, engine_config.parallel_config)
 
                 # Generate image
-
                 output_path = await generate_image(
                     input_config,
                     engine_config,
@@ -161,6 +547,52 @@ async def process_queue():
                     search_mode=engine.search_mode,
                 )
                 _update_result(task_id, status="completed", output=output_path)
+
+                # 从 executor_timing_logs 获取 executor 时间并更新 task_logs（确定性等待）
+                await update_task_timing_from_executor(task_id, output_path)
+
+                # 检查是否是重试任务（Better Model 不需要级联转发）
+                is_retry_task = "_retry" in task_id
+
+                # 打分并检查是否需要转发到更好的模型
+                if output_path != "success":
+                    logger.debug(f"[API Server] Starting scoring for task {task_id}")
+                    score = await score_image_async(task_id, input_config.prompt, output_path)
+
+                    # 更新分数到日志
+                    if score is not None:
+                        update_task_score(task_id, score)
+
+                    # 检查是否需要转发到更大的模型（仅对SD3.5模型且得分<0.7且非重试任务的情况）
+                    if (
+                        score is not None
+                        and score < 0.7
+                        and engine.model_class_name == "sd3.5"
+                        and not is_retry_task
+                    ):
+                        logger.info(
+                            f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
+                        )
+                        await forward_to_better_model(task_id, input_config, score, target_port=8001)
+                    else:
+                        # 任务完成，写入日志文件
+                        finalize_and_write_task_log(task_id)
+                        if is_retry_task:
+                            logger.info(
+                                f"[API Server] Task {task_id} is a retry task (Better Model), no further forwarding"
+                            )
+                        elif score is not None and score >= 0.7:
+                            logger.info(
+                                f"[API Server] Task {task_id} score {score} >= 0.7, no need to forward"
+                            )
+                        elif engine.model_class_name != "sd3.5":
+                            logger.debug(
+                                f"[API Server] Task {task_id} model is not SD3.5, skipping forward check"
+                            )
+                else:
+                    logger.debug(
+                        f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
+                    )
 
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
 
@@ -219,6 +651,40 @@ async def process_queue():
                 )
                 _update_result(task_id, status="completed", output=output_path)
 
+                # 从 executor_timing_logs 获取 executor 时间并更新 task_logs（确定性等待）
+                await update_task_timing_from_executor(task_id, output_path)
+
+                # 检查是否是重试任务（Better Model 不需要级联转发）
+                is_retry_task = "_retry" in task_id
+
+                # 打分并检查是否需要转发到更好的模型
+                if output_path != "success":
+                    logger.debug(f"[API Server] Starting scoring for task {task_id}")
+                    score = await score_image_async(task_id, input_config.prompt, output_path)
+
+                    # 更新分数到日志
+                    if score is not None:
+                        update_task_score(task_id, score)
+
+                    # 检查是否需要转发到更大的模型
+                    if (
+                        score is not None
+                        and score < 0.7
+                        and engine.model_class_name == "sd3.5"
+                        and not is_retry_task
+                    ):
+                        logger.info(
+                            f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
+                        )
+                        await forward_to_better_model(task_id, input_config, score, target_port=8001)
+                    else:
+                        # 任务完成，写入日志文件
+                        finalize_and_write_task_log(task_id)
+                else:
+                    logger.debug(
+                        f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
+                    )
+
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
 
             except asyncio.QueueEmpty:
@@ -275,6 +741,37 @@ async def process_queue():
                 )
                 _update_result(task_id, status="completed", output=output_path)
 
+                # 从 executor_timing_logs 获取 executor 时间并更新 task_logs
+                await update_task_timing_from_executor(task_id, output_path)
+
+                # 检查是否是重试任务
+                is_retry_task = "_retry" in task_id
+
+                # 打分并检查是否需要转发到更好的模型
+                if output_path != "success":
+                    logger.debug(f"[API Server] Starting scoring for task {task_id}")
+                    score = await score_image_async(task_id, input_config.prompt, output_path)
+
+                    if score is not None:
+                        update_task_score(task_id, score)
+
+                    if (
+                        score is not None
+                        and score < 0.7
+                        and engine.model_class_name == "sd3.5"
+                        and not is_retry_task
+                    ):
+                        logger.info(
+                            f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
+                        )
+                        await forward_to_better_model(task_id, input_config, score, target_port=8001)
+                    else:
+                        finalize_and_write_task_log(task_id)
+                else:
+                    logger.debug(
+                        f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
+                    )
+
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
 
             except asyncio.QueueEmpty:
@@ -325,6 +822,37 @@ async def process_queue():
                     task_id=task_id,
                 )
                 _update_result(task_id, status="completed", output=output_path)
+
+                # 从 executor_timing_logs 获取 executor 时间并更新 task_logs
+                await update_task_timing_from_executor(task_id, output_path)
+
+                # 检查是否是重试任务
+                is_retry_task = "_retry" in task_id
+
+                # 打分并检查是否需要转发到更好的模型
+                if output_path != "success":
+                    logger.debug(f"[API Server] Starting scoring for task {task_id}")
+                    score = await score_image_async(task_id, input_config.prompt, output_path)
+
+                    if score is not None:
+                        update_task_score(task_id, score)
+
+                    if (
+                        score is not None
+                        and score < 0.7
+                        and engine.model_class_name == "sd3.5"
+                        and not is_retry_task
+                    ):
+                        logger.info(
+                            f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
+                        )
+                        await forward_to_better_model(task_id, input_config, score, target_port=8001)
+                    else:
+                        finalize_and_write_task_log(task_id)
+                else:
+                    logger.debug(
+                        f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
+                    )
 
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
             except asyncio.QueueEmpty:
@@ -397,10 +925,40 @@ async def generate(request: Request):
     num_frames = request_dict.get("num_frames", 0)
     num_inference_steps = request_dict.get("num_inference_steps", 20)
     seed = request_dict.get("seed", 42)
+    original_task_id = request_dict.get("original_task_id", None)
+    is_retry = request_dict.get("is_retry", False)
+    # 原始任务的时间和分数信息（从转发请求中获取）
+    original_arrival_time = request_dict.get("original_arrival_time", None)
+    original_first_start = request_dict.get("original_first_start", None)
+    original_first_end = request_dict.get("original_first_end", None)
+    original_first_score = request_dict.get("original_first_score", None)
 
     # Generate unique task ID
     task_id = f"task-{req_id}_{width}x{height}"
     global_profiler.start(task_id, request_dict.copy())
+
+    # Initialize task log
+    arrival_time = time.time()
+    with task_logs_lock:
+        if is_retry and original_task_id:
+            # 这是重试任务，使用原始task_id，并保存从 8000 端口传递过来的信息
+            task_logs[original_task_id] = {
+                "prompt": prompt,
+                "arrival_time": original_arrival_time if original_arrival_time else "N/A",
+                "first_start": original_first_start if original_first_start else "N/A",
+                "first_end": original_first_end if original_first_end else "N/A",
+                "first_score": original_first_score if original_first_score else "N/A",
+                "retry": True,
+                "second_arrival": arrival_time,
+                "second_task_id": task_id,
+            }
+        else:
+            # 新任务
+            task_logs[task_id] = {
+                "prompt": prompt,
+                "arrival_time": arrival_time,
+                "retry": False,
+            }
     # Get number of visible GPUs from environment
     cuda_visible_devices = os.environ.get("CUDA_VISIBLE_DEVICES", "")
     if cuda_visible_devices.strip() == "":
@@ -697,6 +1255,61 @@ async def generate_image(
         )
         logger.info("Request completed")
         future.set_result(result)
+
+    # 构造图片保存路径，使用 task_id 作为唯一标识符
+    parallel_config = engine_config.parallel_config
+    parallel_info = (
+        f"dp1_cfg{parallel_config.cfg_degree}_"
+        f"ulysses{parallel_config.ulysses_degree}_ring{parallel_config.ring_degree}_"
+        f"tp{parallel_config.tp_degree}_"
+        f"texttp{parallel_config.text_encoder_tp_degree}_"
+        f"pp{parallel_config.pp_degree}_patch{parallel_config.pp_degree}"
+    )
+    resolution = f"{input_config.width}x{input_config.height}"
+    # 使用 task_id 确保每个任务有唯一的图片路径
+    image_filename = f"stable_diffusion_3_result_{parallel_info}_{resolution}_{task_id}.png"
+
+    # 尝试多个可能的路径
+    possible_paths = [
+        os.path.join(os.getcwd(), "results", image_filename),  # 当前工作目录
+        os.path.join(
+            os.path.dirname(__file__),
+            "../../scripts/results",
+            image_filename,
+        ),  # scripts 目录
+    ]
+
+    logger.debug(
+        f"[generate_image] Task {task_id} - Checking for image in possible locations..."
+    )
+
+    # 等待图片文件生成（最多等待10秒，每0.2秒检查一次）
+    max_wait_time = 10
+    wait_interval = 0.2
+    total_waited = 0
+
+    while total_waited < max_wait_time:
+        for image_path in possible_paths:
+            if os.path.exists(image_path):
+                # 验证图片文件完整性
+                if await verify_image_integrity(image_path, task_id):
+                    logger.info(
+                        f"[generate_image] Task {task_id} - Image file verified and ready: {image_path}"
+                    )
+                    return image_path
+                else:
+                    logger.debug(
+                        f"[generate_image] Task {task_id} - Image file found but not ready, waiting..."
+                    )
+
+        await asyncio.sleep(wait_interval)
+        total_waited += wait_interval
+
+    # 如果文件不存在，返回 "success" 表示任务完成但没有具体路径
+    logger.warning(
+        f"[generate_image] Task {task_id} - Image file not found after {max_wait_time}s"
+    )
+    logger.debug(f"[generate_image] Task {task_id} - Searched in: {possible_paths}")
     return "success"
 
 

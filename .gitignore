@@ -165,3 +165,8 @@ cython_debug/
 *.jpg
 *.mp4
 hetu_dit/profile_cache/*
+
+api_server_ref.py
+async_serving_engine_ref.py
+
+.history/

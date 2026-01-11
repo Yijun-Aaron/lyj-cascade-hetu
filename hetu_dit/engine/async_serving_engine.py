@@ -3,6 +3,7 @@ import copy
 import os
 import time
 import traceback
+import threading
 from collections import defaultdict
 from typing import Any, Dict, List, Optional, Tuple, Type, Coroutine
 
@@ -37,6 +38,47 @@ from .monitor import WorkerMonitor
 from .ray_utils import RayWorkerHetudit, initialize_ray_cluster
 
 logger = init_logger(__name__)
+
+# Global dictionary to store executor timing information
+# Format: {task_id: {'executor_start': timestamp, 'executor_end': timestamp, 'completed': asyncio.Event}}
+executor_timing_logs = {}
+executor_timing_lock = threading.Lock()
+
+
+def get_or_create_timing_entry(task_id: str) -> dict:
+    """获取或创建一个任务的 timing entry，包含 completed 事件"""
+    with executor_timing_lock:
+        if task_id not in executor_timing_logs:
+            executor_timing_logs[task_id] = {"completed": asyncio.Event()}
+        elif "completed" not in executor_timing_logs[task_id]:
+            executor_timing_logs[task_id]["completed"] = asyncio.Event()
+        return executor_timing_logs[task_id]
+
+
+async def wait_for_executor_timing(task_id: str, timeout: float = 30.0) -> dict:
+    """等待 executor 完成并返回时间信息
+
+    Args:
+        task_id: 任务ID
+        timeout: 超时时间（秒）
+
+    Returns:
+        包含 executor_start 和 executor_end 的字典
+    """
+    entry = get_or_create_timing_entry(task_id)
+    try:
+        await asyncio.wait_for(entry["completed"].wait(), timeout=timeout)
+    except asyncio.TimeoutError:
+        logger.warning(
+            f"[Timing] Task {task_id} - Timeout waiting for executor completion"
+        )
+
+    with executor_timing_lock:
+        timing = executor_timing_logs.get(task_id, {})
+        return {
+            "executor_start": timing.get("executor_start"),
+            "executor_end": timing.get("executor_end"),
+        }
 
 
 def find_least_busy_machine(
@@ -375,6 +417,19 @@ class AsyncServingEngine:
         task_id: str = None,
     ):
         try:
+            # 获取或创建 timing entry
+            if task_id:
+                timing_entry = get_or_create_timing_entry(task_id)
+
+            # Record executor start time
+            executor_start_time = time.time()
+            with executor_timing_lock:
+                if task_id:
+                    executor_timing_logs[task_id]["executor_start"] = executor_start_time
+                    logger.debug(
+                        f"[Executor Timing] Task {task_id} - Executor Start: {executor_start_time}"
+                    )
+
             task1 = await executor._run_workers_async(
                 "execute_model",
                 engine_config=executor.engine_config,
@@ -383,6 +438,20 @@ class AsyncServingEngine:
                 task_id=task_id,
             )
             results = await task1
+
+            # Record executor end time
+            executor_end_time = time.time()
+            with executor_timing_lock:
+                if task_id:
+                    executor_timing_logs[task_id]["executor_end"] = executor_end_time
+                    logger.debug(
+                        f"[Executor Timing] Task {task_id} - Executor End: {executor_end_time}"
+                    )
+
+            # 设置完成事件
+            if task_id and "completed" in executor_timing_logs.get(task_id, {}):
+                executor_timing_logs[task_id]["completed"].set()
+
             if "Model_Profiler" in input_config.prompt:
                 self.model_profiler.save_data(tag=task_id, results=results)
             else:
@@ -393,6 +462,13 @@ class AsyncServingEngine:
         except Exception as e:
             logger.error(f"Error running executor {executor}: {e}")
             traceback.print_exc()
+            # 即使出错也设置完成事件，避免死锁
+            if (
+                task_id
+                and task_id in executor_timing_logs
+                and "completed" in executor_timing_logs[task_id]
+            ):
+                executor_timing_logs[task_id]["completed"].set()
         finally:
             await self._notify_executor_ready_by_executor(executor, task_id)
             task = asyncio.current_task()
