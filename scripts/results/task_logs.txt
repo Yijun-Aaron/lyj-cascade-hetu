@@ -1,120 +1,14 @@
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-0_256x256.png, Arrival: 1768132606.7969937, First Start: N/A, First End: N/A, First Score: N/A, Retry: False
+Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136719.6666462, First Start: 1768136724.1560366, First End: 1768136726.30306, First Score: 1.9149633646011353, Retry: False
 
-Prompt: A medieval village under the stars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-1_512x512.png, Arrival: 1768132606.8281398, First Start: N/A, First End: N/A, First Score: N/A, Retry: False
+Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768136719.731615, First Start: 1768136727.5723982, First End: 1768136730.0112848, First Score: 1.5162577629089355, Retry: False
 
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-0_256x256.png, Arrival: 1768134935.7700188, First Start: N/A, First End: N/A, First Score: -0.40974488854408264, Retry: False
+Prompt: A cat wearing a wizard hat, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-7_1536x1536.png, Arrival: 1768136719.8326073, First Start: 1768136732.149683, First End: 1768136739.3042166, First Score: 1.2919564247131348, Retry: False
 
-Prompt: A medieval village under the stars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-1_512x512.png, Arrival: 1768134935.800422, First Start: N/A, First End: N/A, First Score: 0.20560042560100555, Retry: False
+Prompt: A pirate ship battling a sea monster, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-9_1536x1536.png, Arrival: 1768136719.8989708, First Start: 1768136741.6703675, First End: 1768136746.9750612, First Score: 0.7633227109909058, Retry: False
 
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768134935.8344643, First Start: N/A, First End: N/A, First Score: 1.9149633646011353, Retry: False
+Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136798.9241016, First Start: 1768136803.114311, First End: 1768136805.3074994, First Score: 1.9149633646011353, Retry: False
 
-Prompt: A majestic waterfall in the jungle, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-3_512x512.png, Arrival: 1768134935.8674355, First Start: N/A, First End: N/A, First Score: 0.5134318470954895, Retry: False
-
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768134935.9003937, First Start: N/A, First End: N/A, First Score: 1.5162577629089355, Retry: False
-
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-0_256x256.png, Arrival: 1768135181.317044, First Start: 1768135181.4039564, First End: 1768135183.7665334, First Score: -0.40974488854408264, Retry: False
-
-Prompt: A medieval village under the stars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-1_512x512.png, Arrival: 1768135181.3499172, First Start: 1768135183.8485258, First End: 1768135186.1039045, First Score: 0.20560042560100555, Retry: False
-
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768135181.3828998, First Start: 1768135186.2097607, First End: 1768135188.3025315, First Score: 1.9149633646011353, Retry: False
-
-Prompt: A majestic waterfall in the jungle, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-3_512x512.png, Arrival: 1768135181.4168797, First Start: 1768135188.49561, First End: 1768135189.2217083, First Score: 0.5134318470954895, Retry: False
-
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768135181.4495733, First Start: 1768135189.3236449, First End: 1768135191.4996448, First Score: 1.5162577629089355, Retry: False
-
-Prompt: A cozy cabin covered with snow, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-5_256x256.png, Arrival: 1768135181.482681, First Start: 1768135191.6971154, First End: 1768135192.2310567, First Score: -1.934308409690857, Retry: False
-
-Prompt: A bustling night market in Asia, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-6_128x128.png, Arrival: 1768135181.5204399, First Start: 1768135192.3066046, First End: 1768135192.8222167, First Score: -2.2798283100128174, Retry: False
-
-Prompt: A serene lake at sunrise, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-8_256x256.png, Arrival: 1768135181.5831196, First Start: 1768135203.5685937, First End: 1768135205.7367752, First Score: -0.8461436629295349, Retry: False
-
-Prompt: A giant robot in a futuristic city, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-10_512x512.png, Arrival: 1768135181.6495278, First Start: 1768135216.248918, First End: 1768135217.2757246, First Score: -0.16133596003055573, Retry: False
-
-Prompt: A train crossing a desert canyon, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-11_1024x1024.png, Arrival: 1768135181.6823783, First Start: 1768135217.5741067, First End: 1768135220.0066972, First Score: -2.27730131149292, Retry: False
-
-Prompt: A magical forest glowing at dusk, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-12_256x256.png, Arrival: 1768135181.7163012, First Start: 1768135220.466914, First End: 1768135221.2506251, First Score: -0.5823996663093567, Retry: False
-
-Prompt: A bustling cyberpunk street scene, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-13_128x128.png, Arrival: 1768135181.749239, First Start: 1768135221.4647784, First End: 1768135222.1894684, First Score: -2.2433555126190186, Retry: False
-
-Prompt: A tranquil zen garden with bonsai, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-14_1024x1024.png, Arrival: 1768135181.7831135, First Start: 1768135222.4538617, First End: 1768135224.792049, First Score: 0.007704513147473335, Retry: False
-
-Prompt: A lighthouse on a stormy coast, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-15_256x256.png, Arrival: 1768135181.816048, First Start: 1768135225.311845, First End: 1768135226.063332, First Score: 0.20256957411766052, Retry: False
-
-Prompt: A child exploring an ancient library, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-16_512x512.png, Arrival: 1768135181.8490899, First Start: 1768135226.3117964, First End: 1768135227.1834908, First Score: -2.011397361755371, Retry: False
-
-Prompt: A unicorn running through clouds, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-18_1024x1024.png, Arrival: 1768135181.9192395, First Start: 1768135237.912218, First End: 1768135240.1191816, First Score: 1.957094430923462, Retry: False
-
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-0_256x256.png, Arrival: 1768135423.663271, First Start: 1768135423.7330208, First End: 1768135426.2102182, First Score: -0.40974488854408264, Retry: False
-
-Prompt: A medieval village under the stars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-1_512x512.png, Arrival: 1768135423.695821, First Start: 1768135426.2985842, First End: 1768135428.5280871, First Score: 0.20560042560100555, Retry: False
-
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768135423.7299087, First Start: 1768135428.6436007, First End: 1768135430.801662, First Score: 1.9149633646011353, Retry: False
-
-Prompt: A majestic waterfall in the jungle, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-3_512x512.png, Arrival: 1768135423.76279, First Start: 1768135430.9990005, First End: 1768135431.964285, First Score: 0.5134318470954895, Retry: False
-
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768135423.7954504, First Start: 1768135432.0690858, First End: 1768135434.495571, First Score: 1.5162577629089355, Retry: False
-
-Prompt: A cozy cabin covered with snow, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-5_256x256.png, Arrival: 1768135423.8290489, First Start: 1768135434.6953235, First End: 1768135435.449705, First Score: -1.934308409690857, Retry: False
-
-Prompt: A bustling night market in Asia, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-6_128x128.png, Arrival: 1768135423.862652, First Start: 1768135435.5327847, First End: 1768135436.2521448, First Score: -2.2798283100128174, Retry: False
-
-Prompt: A serene lake at sunrise, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-8_256x256.png, Arrival: 1768135423.9290612, First Start: 1768135446.8046348, First End: 1768135449.027141, First Score: -0.8461436629295349, Retry: False
-
-Prompt: A giant robot in a futuristic city, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-10_512x512.png, Arrival: 1768135423.995884, First Start: 1768135459.380848, First End: 1768135460.3732882, First Score: -0.16133596003055573, Retry: False
-
-Prompt: A train crossing a desert canyon, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-11_1024x1024.png, Arrival: 1768135424.0287986, First Start: 1768135460.4823728, First End: 1768135462.8928716, First Score: -2.27730131149292, Retry: False
-
-Prompt: A magical forest glowing at dusk, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-12_256x256.png, Arrival: 1768135424.0618482, First Start: 1768135463.0944238, First End: 1768135463.873172, First Score: -0.5823996663093567, Retry: False
-
-Prompt: A bustling cyberpunk street scene, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-13_128x128.png, Arrival: 1768135424.0959113, First Start: 1768135463.9639392, First End: 1768135464.6756034, First Score: -2.2433555126190186, Retry: False
-
-Prompt: A tranquil zen garden with bonsai, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-14_1024x1024.png, Arrival: 1768135424.1288183, First Start: 1768135464.75206, First End: 1768135467.0814054, First Score: 0.007704513147473335, Retry: False
-
-Prompt: A lighthouse on a stormy coast, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-15_256x256.png, Arrival: 1768135424.1626556, First Start: 1768135467.2702646, First End: 1768135468.0198646, First Score: 0.20256957411766052, Retry: False
-
-Prompt: A child exploring an ancient library, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-16_512x512.png, Arrival: 1768135424.1958811, First Start: 1768135468.1031356, First End: 1768135468.9590876, First Score: -2.011397361755371, Retry: False
-
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-0_256x256.png, Arrival: 1768135817.1554477, First Start: 1768135817.223901, First End: 1768135819.8909886, First Score: -0.40974488854408264, Retry: False
-
-Prompt: A medieval village under the stars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-1_512x512.png, Arrival: 1768135817.1876314, First Start: 1768135819.9833796, First End: 1768135822.3938591, First Score: 0.20560042560100555, Retry: False
-
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768135817.2215405, First Start: 1768135822.505319, First End: 1768135824.6834774, First Score: 1.9149633646011353, Retry: False
-
-Prompt: A majestic waterfall in the jungle, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-3_512x512.png, Arrival: 1768135817.253991, First Start: 1768135824.8782501, First End: 1768135825.8191605, First Score: 0.5134318470954895, Retry: False
-
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768135817.2868142, First Start: 1768135825.9286468, First End: 1768135828.3777385, First Score: 1.5162577629089355, Retry: False
-
-Prompt: A cozy cabin covered with snow, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-5_256x256.png, Arrival: 1768135817.32042, First Start: 1768135828.575286, First End: 1768135829.343407, First Score: -1.934308409690857, Retry: False
-
-Prompt: A bustling night market in Asia, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-6_128x128.png, Arrival: 1768135817.3534224, First Start: 1768135829.4230103, First End: 1768135830.1707582, First Score: -2.2798283100128174, Retry: False
-
-Prompt: A cat wearing a wizard hat, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-7_1536x1536.png, Arrival: 1768135817.3865757, First Start: 1768135830.4512339, First End: 1768135837.4842398, First Score: 1.2919564247131348, Retry: False
-
-Prompt: A serene lake at sunrise, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-8_256x256.png, Arrival: 1768135817.4198873, First Start: 1768135838.1464894, First End: 1768135839.8563497, First Score: -0.8461436629295349, Retry: False
-
-Prompt: A pirate ship battling a sea monster, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-9_1536x1536.png, Arrival: 1768135817.453601, First Start: 1768135839.9253597, First End: 1768135845.2562797, First Score: 0.7633227109909058, Retry: False
-
-Prompt: A giant robot in a futuristic city, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-10_512x512.png, Arrival: 1768135817.4865906, First Start: 1768135845.6724055, First End: 1768135846.4368515, First Score: -0.16133596003055573, Retry: False
-
-Prompt: A train crossing a desert canyon, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-11_1024x1024.png, Arrival: 1768135817.519609, First Start: 1768135846.533768, First End: 1768135848.8885424, First Score: -2.27730131149292, Retry: False
-
-Prompt: A magical forest glowing at dusk, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-12_256x256.png, Arrival: 1768135817.5526977, First Start: 1768135849.0575008, First End: 1768135849.6173954, First Score: -0.5823996663093567, Retry: False
-
-Prompt: A bustling cyberpunk street scene, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-13_128x128.png, Arrival: 1768135817.5866182, First Start: 1768135849.7027075, First End: 1768135850.2278788, First Score: -2.2433555126190186, Retry: False
-
-Prompt: A tranquil zen garden with bonsai, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-14_1024x1024.png, Arrival: 1768135817.6195066, First Start: 1768135850.2959692, First End: 1768135852.5889277, First Score: 0.007704513147473335, Retry: False
-
-Prompt: A lighthouse on a stormy coast, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-15_256x256.png, Arrival: 1768135817.6532679, First Start: 1768135852.7630389, First End: 1768135853.3155725, First Score: 0.20256957411766052, Retry: False
-
-Prompt: A child exploring an ancient library, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-16_512x512.png, Arrival: 1768135817.6863441, First Start: 1768135853.3888419, First End: 1768135854.092143, First Score: -2.011397361755371, Retry: False
-
-Prompt: A magnificent mountain temple, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-17_1536x1536.png, Arrival: 1768135817.719337, First Start: 1768135854.1895306, First End: 1768135859.738554, First Score: 0.6157742738723755, Retry: False
-
-Prompt: A unicorn running through clouds, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-18_1024x1024.png, Arrival: 1768135817.7572892, First Start: 1768135860.250225, First End: 1768135862.3641567, First Score: 1.957094430923462, Retry: False
-
-Prompt: A retro diner at sunset with neon lights, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-19_1536x1536.png, Arrival: 1768135817.7866602, First Start: 1768135862.5365198, First End: 1768135868.0780628, First Score: 0.5968396067619324, Retry: False
-
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136108.929889, First Start: 1768136113.0995607, First End: 1768136115.2479365, First Score: 1.9149633646011353, Retry: False
-
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768136108.9959915, First Start: 1768136116.4654717, First End: 1768136118.857087, First Score: 1.5162577629089355, Retry: False
+Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-task-0_256x256_retry_256x256.png, Arrival: 1768136798.8578355, First Start: 1768136798.9490058, First End: 1768136801.0333729, First Score: -0.40974488854408264, 
+Second Start: 1768136801.2093318, 
+Second End: 1768136805.8117344, Second Score: 0.7718614339828491, Retry: True
 
