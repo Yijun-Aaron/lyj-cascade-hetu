@@ -4,6 +4,8 @@ import heapq
 from typing import Any, Tuple, Dict, List, Optional
 import time
 import random
+import os
+import math
 from hetu_dit.core.request_manager.efficient_ilp import select_tasks
 from hetu_dit.core.request_manager.multi_machine_efficient_ilp import (
     select_tasks_multi,
@@ -16,6 +18,44 @@ from hetu_dit.logger import init_logger
 
 
 logger = init_logger(__name__)
+
+
+# ================== Cascade Scheduling Constants ==================
+# Total GPUs in the cluster (m = m_S + m_L)
+TOTAL_CLUSTER_GPUS = 8
+
+# Time slot granularity for ILP (seconds)
+TIME_SLOT_GRANULARITY = 1.0
+
+# Planning horizon (seconds)
+PLANNING_HORIZON = 120
+
+
+def _get_local_gpu_count() -> int:
+    """Get the number of GPUs available from CUDA_VISIBLE_DEVICES."""
+    cuda_visible = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if not cuda_visible.strip():
+        return TOTAL_CLUSTER_GPUS  # Default if not set
+    return len(cuda_visible.split(","))
+
+
+# Cascade probability table: {resolution (height*width): cascade_probability}
+CASCADE_PROB_TABLE = {
+    128 * 128: 0.3,      # Small images: 30% cascade
+    256 * 256: 0.4,      # 40% cascade
+    512 * 512: 0.5,      # 50% cascade
+    1024 * 1024: 0.6,    # 60% cascade
+    1536 * 1536: 0.7,    # Large images: 70% cascade
+}
+
+
+def _get_cascade_prob(height: int, width: int) -> float:
+    """Get cascade probability for given resolution."""
+    resolution = height * width
+    if resolution in CASCADE_PROB_TABLE:
+        return CASCADE_PROB_TABLE[resolution]
+    closest_res = min(CASCADE_PROB_TABLE.keys(), key=lambda x: abs(x - resolution))
+    return CASCADE_PROB_TABLE[closest_res]
 
 
 def _sync_parallel_config(parallel_config):
@@ -1801,17 +1841,686 @@ class Greedy_Splitk_Strategy(SchedulingStrategy, ABC):
         raise asyncio.QueueEmpty
 
 
+# ================== Cascade Scheduling Strategies ==================
+
+
+class CascadeSmallModelStrategy(SchedulingStrategy, ABC):
+    """
+    ILP-S: Small model scheduling strategy with cascade awareness.
+    Considers cascade probability when optimizing for SLO satisfaction.
+    
+    Key features:
+    - Uses time-dimension ILP with x_{j,t,k} variables
+    - Considers both small-model-only and cascade paths for SLO
+    - m_S = local GPU count (from CUDA_VISIBLE_DEVICES)
+    - m_L = TOTAL_CLUSTER_GPUS - m_S (GPUs for large model)
+    """
+
+    def __init__(
+        self,
+        schedule_interval: float = 0.5,
+        model_profiler=None,
+        large_model_profiler=None,
+        beta: float = 1.0,  # Wait time estimation coefficient (β)
+        k_bar: int = 2,     # Default parallelism for large model estimation (k̄)
+    ):
+        self.interval = schedule_interval
+        self.last_sched = 0.0
+        self.model_profiler = model_profiler
+        self.large_model_profiler = large_model_profiler
+        self.beta = beta
+        self.k_bar = k_bar
+        self.scheduled_tasks: List[Dict] = []
+        self.running_tasks: List[Dict] = []  # J_run^S: tasks currently running
+        
+        # m_S: GPUs for small model (from CUDA_VISIBLE_DEVICES)
+        self.m_S = _get_local_gpu_count()
+        # m_L: GPUs for large model (remaining GPUs in cluster)
+        self.m_L = max(1, TOTAL_CLUSTER_GPUS - self.m_S)
+        
+        logger.info(f"[CascadeSmall] Initialized with m_S={self.m_S}, m_L={self.m_L}, "
+                    f"total={TOTAL_CLUSTER_GPUS}, beta={beta}, k_bar={k_bar}")
+        
+        # References to large model state (for wait time estimation)
+        self.large_model_queue_ref = None
+        self.large_model_running_ref = None
+
+    def set_large_model_refs(self, queue_ref, running_ref):
+        """Set references to large model queue for wait time estimation."""
+        self.large_model_queue_ref = queue_ref
+        self.large_model_running_ref = running_ref
+
+    def _get_large_model_t_dict(self, input_config) -> Dict[int, float]:
+        """Get t^L_{j,k} for a task from large model profiler."""
+        if self.large_model_profiler is None:
+            return None
+        from hetu_dit.utils import make_profile_key
+        profile_key = make_profile_key(input_config)
+        # Get per-step time from large model profiler
+        t_dict = self.large_model_profiler.get_performance_data(
+            self.large_model_profiler.model_name, profile_key
+        )
+        # Scale by num_inference_steps (assume same as small model for now)
+        return {k: v * input_config.num_inference_steps for k, v in t_dict.items()}
+
+    def _fetch_large_model_queue_status(self) -> Tuple[float, int]:
+        """
+        Fetch large model queue status via HTTP API.
+        Returns: (total_queue_work, actual_m_L)
+        """
+        import requests
+        
+        try:
+            # Large model server runs on port 8001
+            response = requests.get("http://127.0.0.1:8001/queue_status", timeout=1.0)
+            if response.status_code == 200:
+                data = response.json()
+                queue_tasks = data.get("queue_tasks", [])
+                running_tasks = data.get("running_tasks", [])
+                actual_m_L = data.get("m_L", self.m_L)
+                
+                # Sum up queue work: Σ t^L_{i,k̄}
+                total_work = 0.0
+                for task in queue_tasks:
+                    total_work += task.get("k_bar_time", 1.0)
+                for task in running_tasks:
+                    total_work += task.get("k_bar_time", 1.0)
+                
+                return total_work, actual_m_L
+        except Exception as e:
+            logger.debug(f"[CascadeSmall] Failed to fetch large model queue status: {e}")
+        
+        # Fallback: use local references or return 0
+        queue_wait = 0.0
+        if self.large_model_queue_ref is not None:
+            for q_task in self.large_model_queue_ref:
+                q_t = q_task.get("t_large", q_task.get("t", {}))
+                queue_wait += q_t.get(self.k_bar, q_t.get(1, 1.0))
+        
+        if self.large_model_running_ref is not None:
+            for r_task in self.large_model_running_ref:
+                r_t = r_task.get("t_large", r_task.get("t", {}))
+                queue_wait += r_t.get(self.k_bar, r_t.get(1, 1.0))
+        
+        return queue_wait, self.m_L
+
+    def _estimate_large_model_wait_time(self, task: Dict, now: float) -> float:
+        """
+        Estimate total time on large model path: execution + queue wait.
+        t̂_j^L = t^L_{j,k̄} + (Σ t^L_{i,k̄} / m_L) * β
+        
+        Fetches actual queue status from large model server via HTTP API.
+        """
+        t_L = task.get("t_large", task["t"])
+        t_jk = t_L.get(self.k_bar, t_L.get(1, 1.0))
+        
+        # Fetch queue status from large model server
+        queue_work, actual_m_L = self._fetch_large_model_queue_status()
+        
+        # t̂_j^L = t^L_{j,k̄} + (Σ t^L_{i,k̄} / m_L) * β
+        estimated_wait = t_jk + (queue_work / actual_m_L) * self.beta
+        
+        logger.debug(f"[CascadeSmall] Estimated large model wait: t_jk={t_jk:.2f}, "
+                     f"queue_work={queue_work:.2f}, m_L={actual_m_L}, "
+                     f"total={estimated_wait:.2f}")
+        
+        return estimated_wait
+
+    async def put(self, queue: List, priority_unused: int, item: Any, t_dict: Dict):
+        """Add a task to the small model scheduling queue."""
+        task_id, input_config, engine_config = item
+        now = time.time()
+        ddl_rel_sec = estimate_ddl(t_dict)
+        ddl_abs = int(now + ddl_rel_sec)
+        
+        # Get cascade probability p_j based on resolution
+        p_j = _get_cascade_prob(input_config.height, input_config.width)
+        
+        # Get t^L from large model profiler if available
+        t_large = self._get_large_model_t_dict(input_config)
+        if t_large is None:
+            t_large = t_dict  # Fallback to same as small model
+        
+        element = {
+            "task_id": task_id,
+            "input_config": input_config,
+            "engine_config": engine_config,
+            "ddl": ddl_abs,
+            "original_ddl": ddl_abs,  # Store original ddl for cascade
+            "t": t_dict,              # t^S_{j,k}: small model times
+            "t_large": t_large,       # t^L_{j,k}: large model times
+            "r_j": now,               # Arrival time
+            "p_j": p_j,               # Cascade probability
+        }
+        queue.append(element)
+
+    async def get(
+        self,
+        queue: List[Dict],
+        m_free: List[int],
+        *_,
+        **__,
+    ) -> Tuple[str, Any, Any, int]:
+        """ILP-S: Select tasks considering cascade probability and time dimension."""
+        now = time.time()
+        
+        # Return cached scheduled tasks first
+        if self.scheduled_tasks:
+            task = self.scheduled_tasks.pop(0)
+            if task in queue:
+                queue.remove(task)
+            task["start_time"] = now
+            self.running_tasks.append(task)
+            
+            # Store original_ddl in engine_config for forward_to_better_model
+            task["engine_config"].original_ddl = task.get("original_ddl")
+            
+            return (
+                task["task_id"],
+                task["input_config"],
+                task["engine_config"],
+                task.get("machine_id", 0),
+            )
+        
+        if now - self.last_sched < self.interval or not queue:
+            raise asyncio.QueueEmpty
+        
+        self.last_sched = now
+        
+        # Solve ILP-S with time dimension
+        alloc = self._solve_ilp_s(now, queue)
+        if not alloc:
+            raise asyncio.QueueEmpty
+        
+        for task_id, k, start_t in alloc:
+            task = next((t for t in queue if t["task_id"] == task_id), None)
+            if task is None:
+                continue
+            
+            pcfg = task["engine_config"].parallel_config
+            pcfg = _configure_splitk_parallel(pcfg, k)
+            task["engine_config"].parallel_config = copy.deepcopy(pcfg)
+            task["machine_id"] = 0  # Single machine for small model
+            task["k_assigned"] = k
+            task["scheduled_start"] = start_t
+            self.scheduled_tasks.append(task)
+        
+        if not self.scheduled_tasks:
+            raise asyncio.QueueEmpty
+        
+        t0 = self.scheduled_tasks.pop(0)
+        if t0 in queue:
+            queue.remove(t0)
+        t0["start_time"] = now
+        self.running_tasks.append(t0)
+        
+        # Store original_ddl in engine_config for forward_to_better_model
+        t0["engine_config"].original_ddl = t0.get("original_ddl")
+        
+        return (
+            t0["task_id"],
+            t0["input_config"],
+            t0["engine_config"],
+            t0.get("machine_id", 0),
+        )
+
+    def _solve_ilp_s(
+        self, now: float, tasks: List[Dict]
+    ) -> List[Tuple[str, int, float]]:
+        """
+        Solve ILP-S: Maximize SLO satisfaction considering cascade probability.
+        
+        Decision variables:
+        - x_{j,t,k}: Binary, task j starts at time slot t with k GPUs
+        - y^S_j: Binary, SLO satisfied if task completes on small model only
+        - y^SL_j: Binary, SLO satisfied if task cascades to large model
+        
+        Objective: max Σ [(1 - p_j) * y^S_j + p_j * ŷ^SL_j]
+        
+        Constraints:
+        1. Each task scheduled at most once
+        2. Completion time c^S_j = start_t + t^S_{j,k}
+        3. y^S_j = 1 iff c^S_j <= d_j
+        4. y^SL_j = 1 iff c^S_j + t̂^L_j <= d_j
+        5. Resource capacity: Σ k * x_{j,t,k} <= m_S for each time t
+        """
+        import pulp
+        
+        if not tasks:
+            return []
+        
+        # Calculate current GPU usage from running tasks
+        running_gpu_usage = {}  # {time_slot: gpu_count}
+        for r_task in self.running_tasks:
+            start = r_task.get("start_time", now)
+            k_used = r_task.get("k_assigned", 1)
+            duration = r_task["t"].get(k_used, 1.0)
+            end = start + duration
+            
+            for t_slot in range(int(max(0, start - now) / TIME_SLOT_GRANULARITY),
+                               int(math.ceil((end - now) / TIME_SLOT_GRANULARITY)) + 1):
+                running_gpu_usage[t_slot] = running_gpu_usage.get(t_slot, 0) + k_used
+        
+        model = pulp.LpProblem("ILP_S_Cascade_TimeDim", pulp.LpMaximize)
+        
+        # Time horizon in slots
+        T = int(PLANNING_HORIZON / TIME_SLOT_GRANULARITY)
+        
+        # Decision variables
+        x_vars = {}  # x_{j,t,k}
+        y_S = {}     # y^S_j: SLO satisfied (small model only)
+        y_SL = {}    # ŷ^SL_j: SLO satisfied after cascade
+        
+        BIG_M = 1e6
+        
+        for idx, task in enumerate(tasks):
+            t1 = task["t"].get(1, 1.0)
+            r_j = task.get("r_j", now)
+            earliest_start = max(0, int((r_j - now) / TIME_SLOT_GRANULARITY))
+            
+            y_S[idx] = pulp.LpVariable(f"y_S_{idx}", cat="Binary")
+            y_SL[idx] = pulp.LpVariable(f"y_SL_{idx}", cat="Binary")
+            
+            for k in K_SET:
+                if k not in task["t"]:
+                    continue
+                if k > self.m_S:
+                    continue
+                runtime = task["t"][k]
+                # Efficiency filter
+                if (t1 / runtime) / k < EFF_TH:
+                    continue
+                
+                duration_slots = max(1, int(math.ceil(runtime / TIME_SLOT_GRANULARITY)))
+                
+                for t_slot in range(earliest_start, T - duration_slots + 1):
+                    var = pulp.LpVariable(f"x_{idx}_{t_slot}_{k}", cat="Binary")
+                    x_vars[(idx, t_slot, k)] = var
+        
+        # Objective: max Σ [(1 - p_j) * y^S_j + p_j * ŷ^SL_j]
+        objective_terms = []
+        for idx, task in enumerate(tasks):
+            p_j = task.get("p_j", 0.5)
+            objective_terms.append((1 - p_j) * y_S[idx] + p_j * y_SL[idx])
+        model += pulp.lpSum(objective_terms)
+        
+        # Constraints
+        for idx, task in enumerate(tasks):
+            ddl = task["ddl"]
+            ddl_rel = ddl - now  # Relative deadline from now
+            
+            # 1. Scheduling uniqueness: each task scheduled at most once
+            model += (
+                pulp.lpSum(
+                    x_vars.get((idx, t, k), 0)
+                    for t in range(T)
+                    for k in K_SET
+                )
+                <= 1
+            )
+            
+            # 2. Link y^S to actual scheduling and SLO satisfaction
+            # y^S_j can only be 1 if task is scheduled AND completes before ddl
+            for t_slot in range(T):
+                for k in K_SET:
+                    if (idx, t_slot, k) not in x_vars:
+                        continue
+                    runtime = task["t"].get(k, BIG_M)
+                    completion_time = t_slot * TIME_SLOT_GRANULARITY + runtime
+                    
+                    # If completion > ddl, this (t,k) choice cannot satisfy SLO
+                    if completion_time > ddl_rel:
+                        model += y_S[idx] <= 1 - x_vars[(idx, t_slot, k)]
+            
+            # y^S can only be 1 if task is scheduled
+            model += y_S[idx] <= pulp.lpSum(
+                x_vars.get((idx, t, k), 0)
+                for t in range(T)
+                for k in K_SET
+            )
+            
+            # 3. Link y^SL to cascade path SLO
+            estimated_large_wait = self._estimate_large_model_wait_time(task, now)
+            
+            for t_slot in range(T):
+                for k in K_SET:
+                    if (idx, t_slot, k) not in x_vars:
+                        continue
+                    runtime = task["t"].get(k, BIG_M)
+                    cascade_completion = t_slot * TIME_SLOT_GRANULARITY + runtime + estimated_large_wait
+                    
+                    if cascade_completion > ddl_rel:
+                        model += y_SL[idx] <= 1 - x_vars[(idx, t_slot, k)]
+            
+            model += y_SL[idx] <= pulp.lpSum(
+                x_vars.get((idx, t, k), 0)
+                for t in range(T)
+                for k in K_SET
+            )
+        
+        # 4. Resource capacity constraint: for each time slot
+        for t_slot in range(T):
+            total_usage = []
+            
+            # GPU usage from running tasks
+            fixed_usage = running_gpu_usage.get(t_slot, 0)
+            
+            # GPU usage from tasks being scheduled
+            for idx, task in enumerate(tasks):
+                for k in K_SET:
+                    if k not in task["t"]:
+                        continue
+                    runtime = task["t"].get(k, 1.0)
+                    duration_slots = max(1, int(math.ceil(runtime / TIME_SLOT_GRANULARITY)))
+                    
+                    # Task contributes k GPUs during [start, start+duration)
+                    for start_t in range(max(0, t_slot - duration_slots + 1), t_slot + 1):
+                        if (idx, start_t, k) in x_vars:
+                            total_usage.append(k * x_vars[(idx, start_t, k)])
+            
+            if total_usage:
+                model += pulp.lpSum(total_usage) + fixed_usage <= self.m_S
+        
+        # Solve
+        solver = pulp.PULP_CBC_CMD(msg=False, timeLimit=5)
+        model.solve(solver)
+        
+        if model.status != pulp.LpStatusOptimal:
+            logger.debug(f"[ILP-S] No optimal solution, status={model.status}")
+            return []
+        
+        # Extract results
+        results = []
+        for (idx, t_slot, k), var in x_vars.items():
+            if var.value() is not None and var.value() > 0.5:
+                start_time = now + t_slot * TIME_SLOT_GRANULARITY
+                results.append((tasks[idx]["task_id"], k, start_time))
+        
+        # Sort by start time
+        results.sort(key=lambda item: item[2])
+        return results
+
+    def task_completed(self, task_id: str):
+        """Called when a task completes on small model."""
+        self.running_tasks = [t for t in self.running_tasks if t["task_id"] != task_id]
+
+
+class CascadeLargeModelStrategy(SchedulingStrategy, ABC):
+    """
+    ILP-L: Large model scheduling strategy.
+    Triggered when tasks cascade from small model.
+    
+    Key features:
+    - Uses time-dimension ILP with x_{j,t,k} variables
+    - Respects r^L_j (arrival time at large model = c^S_j from small model)
+    - Uses ORIGINAL deadline d_j from small model (not recalculated)
+    - m_L = local GPU count (from CUDA_VISIBLE_DEVICES)
+    """
+
+    def __init__(
+        self,
+        schedule_interval: float = 0.5,
+        model_profiler=None,
+    ):
+        self.interval = schedule_interval
+        self.last_sched = 0.0
+        self.model_profiler = model_profiler
+        self.scheduled_tasks: List[Dict] = []
+        self.running_tasks: List[Dict] = []  # J_run^L
+        
+        # m_L: GPUs for large model (from CUDA_VISIBLE_DEVICES)
+        self.m_L = _get_local_gpu_count()
+        
+        logger.info(f"[CascadeLarge] Initialized with m_L={self.m_L}")
+
+    async def put(self, queue: List, priority_unused: int, item: Any, t_dict: Dict,
+                  original_ddl: int = None):
+        """
+        Add a cascaded task to large model queue.
+        r^L_j = now (arrival time at large model)
+        Use original_ddl from small model, NOT recalculated ddl.
+        """
+        task_id, input_config, engine_config = item
+        now = time.time()
+        
+        # Use original ddl if provided, otherwise calculate (fallback)
+        if original_ddl is not None:
+            ddl_abs = original_ddl
+        else:
+            ddl_rel_sec = estimate_ddl(t_dict)
+            ddl_abs = int(now + ddl_rel_sec)
+            logger.warning(f"[CascadeLarge] Task {task_id} has no original_ddl, using recalculated ddl")
+        
+        element = {
+            "task_id": task_id,
+            "input_config": input_config,
+            "engine_config": engine_config,
+            "ddl": ddl_abs,
+            "t": t_dict,
+            "r_L_j": now,  # Arrival time at large model
+        }
+        queue.append(element)
+        
+        # Trigger re-scheduling when new task arrives
+        self.last_sched = 0
+
+    async def get(
+        self,
+        queue: List[Dict],
+        m_free: List[int],
+        *_,
+        **__,
+    ) -> Tuple[str, Any, Any, int]:
+        """ILP-L: Select tasks to maximize SLO satisfaction with time dimension."""
+        now = time.time()
+        
+        if self.scheduled_tasks:
+            task = self.scheduled_tasks.pop(0)
+            if task in queue:
+                queue.remove(task)
+            task["start_time"] = now
+            self.running_tasks.append(task)
+            return (
+                task["task_id"],
+                task["input_config"],
+                task["engine_config"],
+                task.get("machine_id", 0),
+            )
+        
+        if now - self.last_sched < self.interval or not queue:
+            raise asyncio.QueueEmpty
+        
+        self.last_sched = now
+        
+        alloc = self._solve_ilp_l(now, queue)
+        if not alloc:
+            raise asyncio.QueueEmpty
+        
+        for task_id, k, start_t in alloc:
+            task = next((t for t in queue if t["task_id"] == task_id), None)
+            if task is None:
+                continue
+            
+            pcfg = task["engine_config"].parallel_config
+            pcfg = _configure_splitk_parallel(pcfg, k)
+            task["engine_config"].parallel_config = copy.deepcopy(pcfg)
+            task["machine_id"] = 0
+            task["k_assigned"] = k
+            task["scheduled_start"] = start_t
+            self.scheduled_tasks.append(task)
+        
+        if not self.scheduled_tasks:
+            raise asyncio.QueueEmpty
+        
+        t0 = self.scheduled_tasks.pop(0)
+        if t0 in queue:
+            queue.remove(t0)
+        t0["start_time"] = now
+        self.running_tasks.append(t0)
+        return (
+            t0["task_id"],
+            t0["input_config"],
+            t0["engine_config"],
+            t0.get("machine_id", 0),
+        )
+
+    def _solve_ilp_l(
+        self, now: float, tasks: List[Dict]
+    ) -> List[Tuple[str, int, float]]:
+        """
+        Solve ILP-L: Maximize SLO satisfaction for large model.
+        
+        Decision variables:
+        - x_{j,t,k}: Binary, task j starts at time slot t with k GPUs
+        - y^L_j: Binary, SLO satisfied
+        
+        Objective: max Σ y^L_j
+        
+        Constraints:
+        1. Each task scheduled at most once
+        2. Task can only start after r^L_j (arrival time from small model)
+        3. Completion time c^L_j = start_t + t^L_{j,k}
+        4. y^L_j = 1 iff c^L_j <= d_j (original deadline)
+        5. Resource capacity: Σ k * x_{j,t,k} <= m_L for each time t
+        """
+        import pulp
+        
+        if not tasks:
+            return []
+        
+        # Calculate current GPU usage from running tasks
+        running_gpu_usage = {}
+        for r_task in self.running_tasks:
+            start = r_task.get("start_time", now)
+            k_used = r_task.get("k_assigned", 1)
+            duration = r_task["t"].get(k_used, 1.0)
+            end = start + duration
+            
+            for t_slot in range(int(max(0, start - now) / TIME_SLOT_GRANULARITY),
+                               int(math.ceil((end - now) / TIME_SLOT_GRANULARITY)) + 1):
+                running_gpu_usage[t_slot] = running_gpu_usage.get(t_slot, 0) + k_used
+        
+        model = pulp.LpProblem("ILP_L_Cascade_TimeDim", pulp.LpMaximize)
+        
+        T = int(PLANNING_HORIZON / TIME_SLOT_GRANULARITY)
+        
+        x_vars = {}
+        y_L = {}
+        
+        BIG_M = 1e6
+        
+        for idx, task in enumerate(tasks):
+            t1 = task["t"].get(1, 1.0)
+            r_L = task.get("r_L_j", now)
+            # Task can only start after arrival at large model
+            earliest_start = max(0, int(math.ceil((r_L - now) / TIME_SLOT_GRANULARITY)))
+            
+            y_L[idx] = pulp.LpVariable(f"y_L_{idx}", cat="Binary")
+            
+            for k in K_SET:
+                if k not in task["t"]:
+                    continue
+                if k > self.m_L:
+                    continue
+                runtime = task["t"][k]
+                if (t1 / runtime) / k < EFF_TH:
+                    continue
+                
+                duration_slots = max(1, int(math.ceil(runtime / TIME_SLOT_GRANULARITY)))
+                
+                for t_slot in range(earliest_start, T - duration_slots + 1):
+                    var = pulp.LpVariable(f"x_{idx}_{t_slot}_{k}", cat="Binary")
+                    x_vars[(idx, t_slot, k)] = var
+        
+        # Objective: max Σ y^L_j
+        model += pulp.lpSum(y_L[idx] for idx in range(len(tasks)))
+        
+        # Constraints
+        for idx, task in enumerate(tasks):
+            ddl = task["ddl"]  # ORIGINAL deadline from small model
+            ddl_rel = ddl - now
+            
+            # 1. Scheduling uniqueness
+            model += (
+                pulp.lpSum(
+                    x_vars.get((idx, t, k), 0)
+                    for t in range(T)
+                    for k in K_SET
+                )
+                <= 1
+            )
+            
+            # 2. Link y^L to scheduling and SLO
+            for t_slot in range(T):
+                for k in K_SET:
+                    if (idx, t_slot, k) not in x_vars:
+                        continue
+                    runtime = task["t"].get(k, BIG_M)
+                    completion_time = t_slot * TIME_SLOT_GRANULARITY + runtime
+                    
+                    if completion_time > ddl_rel:
+                        model += y_L[idx] <= 1 - x_vars[(idx, t_slot, k)]
+            
+            model += y_L[idx] <= pulp.lpSum(
+                x_vars.get((idx, t, k), 0)
+                for t in range(T)
+                for k in K_SET
+            )
+        
+        # 3. Resource capacity constraint
+        for t_slot in range(T):
+            total_usage = []
+            fixed_usage = running_gpu_usage.get(t_slot, 0)
+            
+            for idx, task in enumerate(tasks):
+                for k in K_SET:
+                    if k not in task["t"]:
+                        continue
+                    runtime = task["t"].get(k, 1.0)
+                    duration_slots = max(1, int(math.ceil(runtime / TIME_SLOT_GRANULARITY)))
+                    
+                    for start_t in range(max(0, t_slot - duration_slots + 1), t_slot + 1):
+                        if (idx, start_t, k) in x_vars:
+                            total_usage.append(k * x_vars[(idx, start_t, k)])
+            
+            if total_usage:
+                model += pulp.lpSum(total_usage) + fixed_usage <= self.m_L
+        
+        # Solve
+        solver = pulp.PULP_CBC_CMD(msg=False, timeLimit=5)
+        model.solve(solver)
+        
+        if model.status != pulp.LpStatusOptimal:
+            logger.debug(f"[ILP-L] No optimal solution, status={model.status}")
+            return []
+        
+        results = []
+        for (idx, t_slot, k), var in x_vars.items():
+            if var.value() is not None and var.value() > 0.5:
+                start_time = now + t_slot * TIME_SLOT_GRANULARITY
+                results.append((tasks[idx]["task_id"], k, start_time))
+        
+        results.sort(key=lambda item: item[2])
+        return results
+
+    def task_completed(self, task_id: str):
+        """Called when a task completes - triggers re-scheduling."""
+        self.running_tasks = [t for t in self.running_tasks if t["task_id"] != task_id]
+        self.last_sched = 0
+
+
 class Scheduler:
     def __init__(
         self,
         strategy: str = "priority",
         search_mode: str = "random",
         model_profiler=None,
+        large_model_profiler=None,
     ) -> None:
         self._queue = []
         self.task_timestamps = {}
         self.task_durations = []
-        self.strategy = strategy
+        self.strategy_name = strategy
         self.search_mode = search_mode
 
         if strategy == "priority":
@@ -1848,6 +2557,15 @@ class Scheduler:
             )
         elif strategy == "greedy_splitk":
             self.strategy = Greedy_Splitk_Strategy()
+        elif strategy == "cascade_small":
+            self.strategy = CascadeSmallModelStrategy(
+                model_profiler=model_profiler,
+                large_model_profiler=large_model_profiler,
+            )
+        elif strategy == "cascade_large":
+            self.strategy = CascadeLargeModelStrategy(
+                model_profiler=model_profiler,
+            )
         else:
             raise ValueError(f"Unknown strategy: {strategy}")
 
@@ -1884,9 +2602,21 @@ class Scheduler:
         }
         return table.get((priority, k), (k, 1, 1, 1))
 
-    async def put(self, priority: int, item: Any, t_dict=None):
+    async def put(self, priority: int, item: Any, t_dict=None, original_ddl=None):
+        """
+        Add task to scheduler queue.
+        
+        Args:
+            priority: Task priority
+            item: (task_id, input_config, engine_config)
+            t_dict: {k: runtime} for different parallelism levels
+            original_ddl: Original deadline (for cascade_large, to preserve SLO from small model)
+        """
         if t_dict is None:
             await self.strategy.put(self._queue, priority, item)
+        elif self.strategy_name == "cascade_large" and original_ddl is not None:
+            # For large model, pass original_ddl to preserve SLO
+            await self.strategy.put(self._queue, priority, item, t_dict, original_ddl=original_ddl)
         else:
             await self.strategy.put(self._queue, priority, item, t_dict)
 
@@ -1921,6 +2651,8 @@ class Scheduler:
             self.search_mode == "efficient_ilp"
             or self.search_mode == "multi_machine_efficient_ilp"
             or self.search_mode == "greedy_splitk"
+            or self.search_mode == "cascade_small"
+            or self.search_mode == "cascade_large"
         ):
             logger.debug(f"{self.search_mode} item is : {item}")
             return item
@@ -1939,6 +2671,21 @@ class Scheduler:
             return priority, (task_id, input_config, engine_config, future, worker_ids)
         else:
             raise ValueError(f"Unknown search mode: {self.search_mode}")
+    
+    def task_completed(self, task_id: str):
+        """Notify strategy that a task has completed (for cascade strategies)."""
+        if hasattr(self.strategy, 'task_completed'):
+            self.strategy.task_completed(task_id)
+    
+    def get_queue(self) -> List[Dict]:
+        """Get reference to internal queue (for cascade cross-server estimation)."""
+        return self._queue
+    
+    def get_running_tasks(self) -> List[Dict]:
+        """Get reference to running tasks (for cascade cross-server estimation)."""
+        if hasattr(self.strategy, 'running_tasks'):
+            return self.strategy.running_tasks
+        return []
 
     def empty(self) -> bool:
         return len(self._queue) == 0

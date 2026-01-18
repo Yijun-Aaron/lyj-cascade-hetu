@@ -328,7 +328,8 @@ def finalize_and_write_task_log(task_id: str):
 
 
 async def forward_to_better_model(
-    task_id: str, input_config: InputConfig, original_score: float, target_port: int = 8001
+    task_id: str, input_config: InputConfig, original_score: float, target_port: int = 8001,
+    original_ddl: int = None
 ):
     """将请求转发到更好的模型服务器重新生成
 
@@ -337,6 +338,7 @@ async def forward_to_better_model(
         input_config: 输入配置
         original_score: 原始模型的得分
         target_port: 目标服务器端口，默认8001
+        original_ddl: 原始任务的deadline (Unix timestamp)，用于cascade调度保持SLO一致
     """
     logger.info(
         f"[Forward] Task {task_id} - Score {original_score} < 0.7, forwarding to Better Model (port {target_port})"
@@ -382,6 +384,8 @@ async def forward_to_better_model(
             "original_first_start": original_log_data.get("first_start"),
             "original_first_end": original_log_data.get("first_end"),
             "original_first_score": original_log_data.get("first_score"),
+            # 传递原始deadline以保持cascade调度的SLO一致性
+            "original_ddl": original_ddl,
         }
 
         logger.debug(
@@ -720,6 +724,8 @@ async def process_queue():
     elif (
         engine.search_mode == "multi_machine_efficient_ilp"
         or engine.search_mode == "greedy_splitk"
+        or engine.search_mode == "cascade_small"
+        or engine.search_mode == "cascade_large"
     ):
         while True:
             try:
@@ -807,7 +813,12 @@ async def process_queue():
                         logger.info(
                             f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
                         )
-                        await forward_to_better_model(task_id, input_config, score, target_port=8001)
+                        # Get original_ddl from engine_config (set by cascade scheduler)
+                        task_original_ddl = getattr(engine_config, 'original_ddl', None)
+                        await forward_to_better_model(
+                            task_id, input_config, score, target_port=8001,
+                            original_ddl=task_original_ddl
+                        )
                     else:
                         finalize_and_write_task_log(task_id)
                         if is_retry_task:
@@ -834,6 +845,9 @@ async def process_queue():
                     logger.debug(
                         f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
                     )
+                
+                # Notify scheduler that task is completed (for cascade strategies)
+                scheduler.task_completed(task_id)
 
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
 
@@ -967,6 +981,47 @@ async def health() -> Response:
     return Response(status_code=200)
 
 
+@app.get("/queue_status")
+async def queue_status():
+    """
+    Return queue status for cascade scheduling.
+    Used by small model server to estimate large model wait time.
+    
+    Returns:
+        - queue_tasks: List of {t_dict, k_bar_time} for tasks in queue
+        - running_tasks: List of {t_dict, k_bar_time, k_assigned} for running tasks
+        - m_L: Number of GPUs for this server
+    """
+    k_bar = 2  # Default parallelism for estimation
+    
+    queue_info = []
+    for task in scheduler._queue:
+        t_dict = task.get("t", {})
+        k_bar_time = t_dict.get(k_bar, t_dict.get(1, 1.0))
+        queue_info.append({"k_bar_time": k_bar_time})
+    
+    running_info = []
+    running_tasks = scheduler.get_running_tasks()
+    for task in running_tasks:
+        t_dict = task.get("t", {})
+        k_bar_time = t_dict.get(k_bar, t_dict.get(1, 1.0))
+        k_assigned = task.get("k_assigned", 1)
+        running_info.append({"k_bar_time": k_bar_time, "k_assigned": k_assigned})
+    
+    # Get m_L from CUDA_VISIBLE_DEVICES
+    cuda_visible = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if cuda_visible.strip():
+        m_L = len(cuda_visible.split(","))
+    else:
+        m_L = 8
+    
+    return JSONResponse({
+        "queue_tasks": queue_info,
+        "running_tasks": running_info,
+        "m_L": m_L,
+    })
+
+
 def find_least_busy_machine(
     detect_meta: dict, constrained_worker_ids: list[int] = None
 ) -> int:
@@ -1023,6 +1078,8 @@ async def generate(request: Request):
     original_first_start = request_dict.get("original_first_start", None)
     original_first_end = request_dict.get("original_first_end", None)
     original_first_score = request_dict.get("original_first_score", None)
+    # 原始deadline (用于cascade_large调度保持SLO一致性)
+    original_ddl = request_dict.get("original_ddl", None)
 
     # Generate unique task ID
     task_id = f"task-{req_id}_{width}x{height}"
@@ -1117,12 +1174,18 @@ async def generate(request: Request):
         engine.search_mode == "efficient_ilp"
         or engine.search_mode == "multi_machine_efficient_ilp"
         or engine.search_mode == "greedy_splitk"
+        or engine.search_mode == "cascade_small"
+        or engine.search_mode == "cascade_large"
     ):
         model_name = engine.model_class_name
         profile_key = make_profile_key(input_config)
         t_dict = engine.model_profiler.get_performance_data(model_name, profile_key)
         t_dict = {k: v * input_config.num_inference_steps for k, v in t_dict.items()}
-        await scheduler.put(priority, (task_id, input_config, engine_config), t_dict)
+        # For cascade_large, pass original_ddl to maintain SLO consistency
+        if engine.search_mode == "cascade_large" and original_ddl is not None:
+            await scheduler.put(priority, (task_id, input_config, engine_config), t_dict, original_ddl=original_ddl)
+        else:
+            await scheduler.put(priority, (task_id, input_config, engine_config), t_dict)
     else:
         await scheduler.put(priority, (task_id, input_config, engine_config))
     results_store[task_id] = {"status": "queued"}
@@ -1248,6 +1311,8 @@ async def preload_tasks(request: Request):
                 engine.search_mode == "efficient_ilp"
                 or engine.search_mode == "multi_machine_efficient_ilp"
                 or engine.search_mode == "greedy_splitk"
+                or engine.search_mode == "cascade_small"
+                or engine.search_mode == "cascade_large"
             ):
                 model_name = engine.model_class_name
                 profile_key = make_profile_key(input_config)
@@ -1473,6 +1538,54 @@ async def generate_image(
     elif search_mode == "greedy_splitk" and engine.stage_level:
         logger.debug(
             f"enter greedy_splitk, stage_level, engine_config.ulysses_degree = {engine_config.parallel_config.ulysses_degree}"
+        )
+        await engine.run_task_downscale_vae(
+            input_config=input_config,
+            engine_config=engine_config,
+            task_id=task_id,
+            machine_id=machine_id,
+        )
+    elif (
+        search_mode == "cascade_small"
+        and not engine.stage_level
+        and not engine.use_disaggregated_encode_decode
+    ):
+        logger.debug(
+            f"enter cascade_small, engine_config.ulysses_degree = {engine_config.parallel_config.ulysses_degree}"
+        )
+        await engine.run_task(
+            input_config=input_config,
+            engine_config=engine_config,
+            task_id=task_id,
+            machine_id=machine_id,
+        )
+    elif search_mode == "cascade_small" and engine.stage_level:
+        logger.debug(
+            f"enter cascade_small, stage_level, engine_config.ulysses_degree = {engine_config.parallel_config.ulysses_degree}"
+        )
+        await engine.run_task_downscale_vae(
+            input_config=input_config,
+            engine_config=engine_config,
+            task_id=task_id,
+            machine_id=machine_id,
+        )
+    elif (
+        search_mode == "cascade_large"
+        and not engine.stage_level
+        and not engine.use_disaggregated_encode_decode
+    ):
+        logger.debug(
+            f"enter cascade_large, engine_config.ulysses_degree = {engine_config.parallel_config.ulysses_degree}"
+        )
+        await engine.run_task(
+            input_config=input_config,
+            engine_config=engine_config,
+            task_id=task_id,
+            machine_id=machine_id,
+        )
+    elif search_mode == "cascade_large" and engine.stage_level:
+        logger.debug(
+            f"enter cascade_large, stage_level, engine_config.ulysses_degree = {engine_config.parallel_config.ulysses_degree}"
         )
         await engine.run_task_downscale_vae(
             input_config=input_config,
@@ -1737,6 +1850,13 @@ def main():
         default=1,
         help="How many times to repeat each profiled configuration",
     )
+    parser.add_argument(
+        "--large-model-class",
+        type=str,
+        default=None,
+        help="Model class for large model profiling (e.g., 'flux', 'sd3.5'). "
+             "Used by cascade_small scheduler to estimate large model execution time.",
+    )
     # Add hetuDiTArgs specific arguments
     parser = hetuDiTArgs.add_cli_args(parser)
     args = parser.parse_args()
@@ -1758,6 +1878,15 @@ def main():
         model_name=engine.model_class_name,
         device=device_name,
     )
+    
+    # Create large model profiler for cascade_small strategy
+    large_model_profiler = None
+    if args.large_model_class and args.scheduler_strategy == "cascade_small":
+        large_model_profiler = ModelProfiler(
+            model_name=args.large_model_class,
+            device=device_name,
+        )
+        logger.info(f"[API Server] Created large model profiler for '{args.large_model_class}'")
 
     # ========== init scheduler =========
     global scheduler
@@ -1765,6 +1894,7 @@ def main():
         strategy=args.scheduler_strategy,
         search_mode=args.search_mode,
         model_profiler=engine.model_profiler,
+        large_model_profiler=large_model_profiler,
     )
     logger.info(f"[API Server] use schedule strategy '{args.scheduler_strategy}')")
 
