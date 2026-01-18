@@ -1137,6 +1137,148 @@ async def generate(request: Request):
     )
 
 
+@app.post("/preload_tasks")
+async def preload_tasks(request: Request):
+    """
+    预加载批量任务到调度队列
+    所有任务已预先生成，每个任务带有到达时间
+    """
+    request_dict = await request.json()
+    tasks = request_dict.get("tasks", [])
+    
+    if not tasks:
+        return JSONResponse(
+            {"error": "No tasks provided"},
+            status_code=400,
+        )
+    
+    logger.info(f"[Preload] Received {len(tasks)} tasks to preload")
+    
+    # Get number of visible GPUs from environment
+    cuda_visible_devices = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    if cuda_visible_devices.strip() == "":
+        num_visible_gpus = 8
+    else:
+        num_visible_gpus = len(cuda_visible_devices.split(","))
+    
+    loaded_tasks = []
+    failed_tasks = []
+    
+    for task_data in tasks:
+        try:
+            req_id = task_data.get("req_id", None)
+            arrival_time = task_data.get("arrival_time")  # 任务的到达时间戳
+            prompt = task_data.get("prompt")
+            negative_prompt = task_data.get("negative_prompt", "")
+            height = task_data.get("height", 1024)
+            width = task_data.get("width", 1024)
+            num_frames = task_data.get("num_frames", 0)
+            num_inference_steps = task_data.get("num_inference_steps", 20)
+            seed = task_data.get("seed", 42)
+            
+            # Generate unique task ID
+            task_id = f"task-{req_id}_{width}x{height}"
+            global_profiler.start(task_id, task_data.copy())
+            
+            # Initialize task log with arrival time
+            with task_logs_lock:
+                task_logs[task_id] = {
+                    "prompt": prompt,
+                    "arrival_time": arrival_time,  # 使用预设的到达时间
+                    "retry": False,
+                }
+            
+            # Determine parallel degrees
+            (
+                data_parallel_degree,
+                use_cfg_parallel,
+                ulysses_degree,
+                ring_degree,
+                tensor_parallel_degree,
+                pipefusion_parallel_degree,
+                text_encoder_tensor_parallel_degree,
+            ) = determine_parallel_degrees(
+                height,
+                width,
+                num_frames,
+                num_visible_gpus,
+                engine.engine_config.runtime_config.use_parallel_text_encoder,
+            )
+            
+            if engine.use_disaggregated_encode_decode:
+                random_machine_id = random.randrange(0, engine.engine_config.machine_num)
+            else:
+                random_machine_id = random.randrange(0, engine.engine_config.machine_num)
+            
+            machine_id = find_least_busy_machine(
+                engine.detect_meta(), engine.diffusion_worker_ids
+            )
+            
+            # Create configs
+            engine_config, input_config = create_new_config(
+                old_engine_config=engine.engine_config,
+                data_parallel_degree=data_parallel_degree,
+                use_cfg_parallel=use_cfg_parallel,
+                ulysses_degree=ulysses_degree,
+                ring_degree=ring_degree,
+                tensor_parallel_degree=tensor_parallel_degree,
+                pipefusion_parallel_degree=pipefusion_parallel_degree,
+                use_parallel_text_encoder=engine.engine_config.runtime_config.use_parallel_text_encoder,
+                text_encoder_tensor_parallel_degree=text_encoder_tensor_parallel_degree,
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                height=height,
+                width=width,
+                num_frames=num_frames,
+                num_inference_steps=num_inference_steps,
+                seed=seed,
+                task_id=task_id,
+                machine_id=machine_id,
+            )
+            
+            # Add request to the queue with arrival time
+            scheduler.record_start_time(task_id, arrival_time=arrival_time)  # 传递到达时间
+            priority = (
+                (height * width) // (16 * 16) * (num_frames - 1) // 4
+                if num_frames > 1
+                else (height * width) // (16 * 16)
+            )
+            
+            if (
+                engine.search_mode == "efficient_ilp"
+                or engine.search_mode == "multi_machine_efficient_ilp"
+                or engine.search_mode == "greedy_splitk"
+            ):
+                model_name = engine.model_class_name
+                profile_key = make_profile_key(input_config)
+                t_dict = engine.model_profiler.get_performance_data(model_name, profile_key)
+                t_dict = {k: v * input_config.num_inference_steps for k, v in t_dict.items()}
+                await scheduler.put(priority, (task_id, input_config, engine_config), t_dict)
+            else:
+                await scheduler.put(priority, (task_id, input_config, engine_config))
+            
+            results_store[task_id] = {"status": "queued"}
+            loaded_tasks.append(task_id)
+            
+            logger.debug(f"[Preload] Task {task_id} queued, arrival_time={arrival_time}")
+            
+        except Exception as e:
+            logger.error(f"[Preload] Failed to load task {req_id}: {e}")
+            failed_tasks.append({"req_id": req_id, "error": str(e)})
+    
+    logger.info(f"[Preload] Successfully loaded {len(loaded_tasks)} tasks, {len(failed_tasks)} failed")
+    
+    return JSONResponse(
+        {
+            "message": f"Successfully loaded {len(loaded_tasks)} tasks",
+            "loaded_tasks": loaded_tasks,
+            "failed_tasks": failed_tasks,
+            "total": len(tasks),
+        },
+        status_code=200,
+    )
+
+
 total_request = 0
 
 

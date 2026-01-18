@@ -12,3 +12,11 @@ Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scr
 Second Start: 1768136801.2093318, 
 Second End: 1768136805.8117344, Second Score: 0.7718614339828491, Retry: True
 
+Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-task-0_256x256_retry_256x256.png, Arrival: 1768136980.226722, First Start: 1768136980.3234081, First End: 1768136982.2623541, First Score: -0.40974488854408264, 
+Second Start: 1768136982.5851953, 
+Second End: 1768136986.894668, Second Score: 0.7718614339828491, Retry: True
+
+Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136980.2933369, First Start: 1768136984.894755, First End: 1768136987.0242746, First Score: 1.9149633646011353, Retry: False
+
+Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768136980.3599348, First Start: 1768136988.7958224, First End: 1768136991.2367804, First Score: 1.5162577629089355, Retry: False
+
