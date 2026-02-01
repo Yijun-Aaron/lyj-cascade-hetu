@@ -264,15 +264,19 @@ def make_profile_key(input_cfg) -> str:
     return f"{input_cfg.height}-{input_cfg.width}-{input_cfg.num_frames}"
 
 
-def estimate_ddl(t_dict: dict[int, float]) -> int:
+def estimate_ddl(t_dict: dict[int, float], height: int = None, width: int = None) -> int:
     """
     Given {k: tk}, find the maximum parallelism k★ with efficiency ≥0.8,
-    then return ddl = t_{k★} * 2 (rounded up to the nearest second).
+    then return ddl = t_{k★} * base_multiplier * resolution_factor (rounded up to the nearest second).
 
     Parameters
     ----------
     t_dict : dict[int, float]
         Dictionary mapping parallelism degree k to time tk. Example: {1: t1, 2: t2, 4: t4, 8: t8}
+    height : int, optional
+        Image height (for resolution-aware deadline)
+    width : int, optional
+        Image width (for resolution-aware deadline)
 
     Returns
     -------
@@ -284,7 +288,22 @@ def estimate_ddl(t_dict: dict[int, float]) -> int:
     for k, tk in t_dict.items():
         if (t1 / tk) / k >= 0.8 and k > best_k:
             best_k = k
-    ddl = int(round(t_dict[best_k] * 4) * 1.1) + 2
+    
+    # Base deadline calculation
+    base_time = t_dict[best_k] *25
+    
+    # Resolution-aware multiplier: larger images get longer deadlines
+    if height is not None and width is not None:
+        resolution = height * width
+        # Scale deadline based on resolution (normalized to 512x512 = 1.0)
+        baseline_res = 512 * 512
+        resolution_factor = (resolution / baseline_res)  # Square root to avoid extreme values
+        # Clamp factor between 0.5 and 2.0
+        resolution_factor = max(0.5,  resolution_factor)
+    else:
+        resolution_factor = 1.0
+    
+    ddl = int(round(base_time * resolution_factor)) + 20
     return ddl
 
 

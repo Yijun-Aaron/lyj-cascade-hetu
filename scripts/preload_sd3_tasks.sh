@@ -7,9 +7,9 @@
 
 # 默认参数
 URL="http://localhost:8000"
-TRACE_FILE="../data/sd3_test.txt"
+TRACE_FILE="data/sd3_test.txt"
 NUM_INFERENCE_STEPS=""
-ARRIVAL_WINDOW=60.0
+ARRIVAL_WINDOW=10
 
 # 显示帮助信息
 show_help() {
@@ -18,7 +18,7 @@ show_help() {
 
 选项:
     --url URL                     API服务器地址 (默认: http://localhost:8000)
-    --trace-file FILE             Trace文件路径 (默认: ../data/sd3_test.txt)
+    --trace-file FILE             Trace文件路径 (默认: data/sd3_test.txt)
     --num-inference-steps N       自定义推理步数 (默认: 使用trace文件中的值)
     --arrival-window SECONDS      任务到达时间窗口(秒)，所有任务在过去这段时间内均匀到达 (默认: 10.0)
     -h, --help                    显示此帮助信息
@@ -42,7 +42,7 @@ show_help() {
     $0 --num-inference-steps 20 --arrival-window 5.0
 
     # 指定trace文件，任务在过去30秒内到达
-    $0 --trace-file ../data/sd3_trace.txt --arrival-window 30.0
+    $0 --trace-file data/sd3_trace.txt --arrival-window 30.0
 
     # 所有任务同时到达（窗口为0）
     $0 --arrival-window 0.0 --num-inference-steps 15

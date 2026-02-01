@@ -1045,7 +1045,7 @@ class AsyncServingEngine:
         profile_key = make_profile_key(input_config)
         t_dict = self.model_profiler.get_performance_data(model_name, profile_key)
         t_dict = {k: v * input_config.num_inference_steps for k, v in t_dict.items()}
-        ddl_rel_sec = estimate_ddl(t_dict)
+        ddl_rel_sec = estimate_ddl(t_dict, input_config.height, input_config.width)
 
         ddl_abs = int(time.time() + ddl_rel_sec)
 

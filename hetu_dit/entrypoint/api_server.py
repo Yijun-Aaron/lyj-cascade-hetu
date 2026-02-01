@@ -51,6 +51,14 @@ LOG_FILE_PATH = os.path.join(
     os.path.dirname(__file__), "../../scripts/results/task_logs.txt"
 )
 
+# Cascade parallelism data for FIFO comparison
+CASCADE_LOG_PATH = os.path.join(
+    os.path.dirname(__file__), "../../scripts/results/task_logs_cascade.txt"
+)
+cascade_parallelism_data = {}  # Dict: {size_key: [list of k values]}
+cascade_data_indices = {}  # Dict: {size_key: current_index}
+cascade_data_lock = threading.Lock()
+
 
 def _update_result(task_id: str, *, status: str, output: Optional[str] = None) -> None:
     results_store.setdefault(task_id, {})
@@ -73,6 +81,124 @@ def _log_parallel_parameters(task_id: str, parallel_config: ParallelConfig) -> N
         parallel_config.tp_config.tp_degree,
         parallel_config.pp_config.pp_degree,
     )
+
+
+def load_cascade_parallelism_data():
+    """Load parallelism data from task_logs_cascade.txt for FIFO comparison.
+    
+    Parses the file to extract image size and First K (parallelism) for each task.
+    Organizes data by size for efficient lookup.
+    """
+    global cascade_parallelism_data, cascade_data_indices
+    cascade_parallelism_data = {}
+    cascade_data_indices = {}
+    
+    try:
+        if not os.path.exists(CASCADE_LOG_PATH):
+            logger.warning(f"[Cascade Data] File not found: {CASCADE_LOG_PATH}")
+            return
+        
+        with open(CASCADE_LOG_PATH, 'r') as f:
+            content = f.read()
+        
+        # Split by empty lines to get individual task records
+        records = [r.strip() for r in content.split('\n\n') if r.strip()]
+        
+        total_loaded = 0
+        for record in records:
+            try:
+                # Extract image path to get size
+                if 'Image:' in record:
+                    image_match = record.split('Image:')[1].split(',')[0].strip()
+                    # Extract size from filename like "task-task-30_256x128_retry_256x128.png"
+                    # Find pattern like "512x128" or "256x256"
+                    import re
+                    size_pattern = r'_(\d+)x(\d+)_'
+                    match = re.search(size_pattern, image_match)
+                    if match:
+                        width = int(match.group(1))
+                        height = int(match.group(2))
+                        size_key = f"{width}x{height}"
+                    else:
+                        # Try pattern at the end like "256x128.png"
+                        size_pattern = r'_(\d+)x(\d+)\.png'
+                        match = re.search(size_pattern, image_match)
+                        if match:
+                            width = int(match.group(1))
+                            height = int(match.group(2))
+                            size_key = f"{width}x{height}"
+                        else:
+                            continue
+                else:
+                    continue
+                
+                # Extract First K
+                first_k = None
+                if 'First K:' in record:
+                    first_k_str = record.split('First K:')[1].split(',')[0].strip()
+                    try:
+                        first_k = int(first_k_str)
+                    except ValueError:
+                        first_k = None
+                
+                if first_k is not None:
+                    # Group by size
+                    if size_key not in cascade_parallelism_data:
+                        cascade_parallelism_data[size_key] = []
+                        cascade_data_indices[size_key] = 0
+                    
+                    cascade_parallelism_data[size_key].append(first_k)
+                    total_loaded += 1
+                    
+            except Exception as e:
+                logger.debug(f"[Cascade Data] Error parsing record: {e}")
+                continue
+        
+        logger.info(f"[Cascade Data] Loaded {total_loaded} parallelism records for {len(cascade_parallelism_data)} different sizes")
+        for size, k_list in sorted(cascade_parallelism_data.items()):
+            logger.debug(f"[Cascade Data]   {size}: {len(k_list)} records")
+        
+    except Exception as e:
+        logger.error(f"[Cascade Data] Error loading cascade parallelism data: {e}")
+        traceback.print_exc()
+
+
+def get_next_cascade_parallelism(width: int, height: int) -> Optional[int]:
+    """Get the next matching parallelism degree from cascade data.
+    
+    Args:
+        width: Image width
+        height: Image height
+    
+    Returns:
+        Parallelism degree (First K) or None if no match found
+    """
+    global cascade_data_indices
+    
+    with cascade_data_lock:
+        size_key = f"{width}x{height}"
+        
+        # Check if this size exists in cascade data
+        if size_key not in cascade_parallelism_data:
+            logger.warning(f"[Cascade Data] Size {size_key} not found in cascade data")
+            return None
+        
+        # Get current index for this size
+        current_idx = cascade_data_indices.get(size_key, 0)
+        k_list = cascade_parallelism_data[size_key]
+        
+        # Check if we have unused data for this size
+        if current_idx >= len(k_list):
+            logger.warning(f"[Cascade Data] All {len(k_list)} parallelism records for size {size_key} have been used")
+            return None
+        
+        # Get k value and increment index
+        k = k_list[current_idx]
+        cascade_data_indices[size_key] = current_idx + 1
+        
+        logger.info(f"[Cascade Data] Using parallelism k={k} for size {size_key} ({current_idx+1}/{len(k_list)})")
+        return k
+
 
 
 def _schedule_task(coro: Any, *, description: str) -> asyncio.Task:
@@ -120,11 +246,12 @@ async def score_image_async(
             logger.debug(
                 f"[Score] Sending request to {score_api_url} with prompt: {prompt[:50]}... (attempt {attempt+1}/{max_retries})"
             )
-            async with aiohttp.ClientSession() as session:
+            # Create connector with trust_env=False to ignore proxy environment variables
+            connector = aiohttp.TCPConnector(force_close=True)
+            async with aiohttp.ClientSession(connector=connector, trust_env=False) as session:
                 async with session.post(
                     score_api_url,
                     json=payload,
-                    proxy=None,
                     timeout=aiohttp.ClientTimeout(total=30),
                 ) as response:
                     if response.status == 200:
@@ -191,9 +318,11 @@ def write_task_log_to_file(task_id: str, log_data: Dict[str, Any]):
             f"Prompt: {log_data.get('prompt', 'N/A')}, "
             f"Image: {log_data.get('image_path', 'N/A')}, "
             f"Arrival: {log_data.get('arrival_time', 'N/A')}, "
+            f"Deadline: {log_data.get('deadline', 'N/A')}, "
             f"First Start: {log_data.get('first_start', 'N/A')}, "
             f"First End: {log_data.get('first_end', 'N/A')}, "
             f"First Score: {log_data.get('first_score', 'N/A')}, "
+            f"First K: {log_data.get('first_k', 'N/A')}, "
         )
 
         if retry:
@@ -201,6 +330,7 @@ def write_task_log_to_file(task_id: str, log_data: Dict[str, Any]):
                 f"\nSecond Start: {log_data.get('second_start', 'N/A')}, "
                 f"\nSecond End: {log_data.get('second_end', 'N/A')}, "
                 f"Second Score: {log_data.get('second_score', 'N/A')}, "
+                f"Second K: {log_data.get('second_k', 'N/A')}, "
             )
 
         log_line += f"Retry: {retry}\n"
@@ -357,14 +487,13 @@ async def forward_to_better_model(
                 "first_end": task_logs[task_id].get("first_end"),
                 "first_score": original_score,
                 "image_path": task_logs[task_id].get("image_path"),
+                # 传递小模型的并行度 k（用于最终日志里填 First K）
+                "first_k": task_logs[task_id].get("first_k"),
             }
 
     try:
-        # 使用 get_loopback_host() 来确保与服务器监听地址一致
-        target_host = get_loopback_host()
-        # IPv6 地址需要用方括号括起来
-        if ":" in target_host and "[" not in target_host:
-            target_host = f"[{target_host}]"
+        # 直接使用 127.0.0.1 而不是 get_loopback_host()，确保与服务监听地址一致
+        target_host = "127.0.0.1"
         target_api_url = f"http://{target_host}:{target_port}/generate"
 
         # 构造请求参数，添加 original_task_id、is_retry 标记和原始任务信息
@@ -384,6 +513,7 @@ async def forward_to_better_model(
             "original_first_start": original_log_data.get("first_start"),
             "original_first_end": original_log_data.get("first_end"),
             "original_first_score": original_log_data.get("first_score"),
+            "original_first_k": original_log_data.get("first_k"),
             # 传递原始deadline以保持cascade调度的SLO一致性
             "original_ddl": original_ddl,
         }
@@ -391,8 +521,10 @@ async def forward_to_better_model(
         logger.debug(
             f"[Forward] Sending request to {target_api_url} with prompt: {input_config.prompt[:50]}..."
         )
-        async with aiohttp.ClientSession() as session:
-            async with session.post(target_api_url, json=payload, proxy=None) as response:
+        # 创建 connector 并设置 trust_env=False 来忽略代理环境变量
+        connector = aiohttp.TCPConnector(force_close=True)
+        async with aiohttp.ClientSession(connector=connector, trust_env=False) as session:
+            async with session.post(target_api_url, json=payload) as response:
                 if response.status == 202:
                     result = await response.json()
                     new_task_id = result.get("task_id", None)
@@ -509,6 +641,12 @@ async def startup():
     global engine
     await engine.init_all_executors()
     await engine.init_monitor()
+    
+    # Load cascade parallelism data for FIFO comparison
+    if scheduler.strategy_name == "fifo":
+        logger.info("[Startup] Loading cascade parallelism data for FIFO comparison...")
+        load_cascade_parallelism_data()
+    
     if PROFILE_ON_STARTUP:
         logger.info("Startup profiling enabled (repeat=%d)", PROFILE_REPEAT_TIMES)
         await profile_task(repeat_times=PROFILE_REPEAT_TIMES)
@@ -531,7 +669,7 @@ async def process_queue():
     """Process tasks in the request queue."""
     processed = False
     global engine
-    if engine.search_mode == "random" or engine.search_mode == "greedy_ilp":
+    if engine.search_mode == "random" or engine.search_mode == "greedy_ilp" or engine.search_mode == "fifo":
         while True:
             try:
                 """
@@ -553,6 +691,43 @@ async def process_queue():
 
                 _log_parallel_parameters(task_id, engine_config.parallel_config)
 
+                # Record k (parallelism) for FIFO mode
+                # For FIFO, k is the ulysses_degree from parallel_config
+                if scheduler.strategy_name == "fifo":
+                    k_value = engine_config.parallel_config.sp_config.ulysses_degree
+                    with task_logs_lock:
+                        if task_id in task_logs:
+                            task_logs[task_id]["first_k"] = k_value
+                        else:
+                            # Check if this is a retry task
+                            for orig_id, log_data in task_logs.items():
+                                if log_data.get("second_task_id") == task_id:
+                                    task_logs[orig_id]["second_k"] = k_value
+                                    break
+
+                # Record deadline and k_assigned from engine_config if available (for cascade strategies)
+                if hasattr(engine_config, 'original_ddl') and engine_config.original_ddl:
+                    with task_logs_lock:
+                        if task_id in task_logs:
+                            task_logs[task_id]["deadline"] = engine_config.original_ddl
+                        else:
+                            # Check if this is a retry task
+                            for orig_id, log_data in task_logs.items():
+                                if log_data.get("second_task_id") == task_id:
+                                    task_logs[orig_id]["deadline"] = engine_config.original_ddl
+                                    break
+                
+                if hasattr(engine_config, 'k_assigned') and engine_config.k_assigned:
+                    with task_logs_lock:
+                        if task_id in task_logs:
+                            task_logs[task_id]["first_k"] = engine_config.k_assigned
+                        else:
+                            # Check if this is a retry task
+                            for orig_id, log_data in task_logs.items():
+                                if log_data.get("second_task_id") == task_id:
+                                    task_logs[orig_id]["second_k"] = engine_config.k_assigned
+                                    break
+
                 # Generate image
                 output_path = await generate_image(
                     input_config,
@@ -562,51 +737,13 @@ async def process_queue():
                 )
                 _update_result(task_id, status="completed", output=output_path)
 
-                # 从 executor_timing_logs 获取 executor 时间并更新 task_logs（确定性等待）
-                await update_task_timing_from_executor(task_id, output_path)
-
-                # 检查是否是重试任务（Better Model 不需要级联转发）
-                is_retry_task = "_retry" in task_id
-
-                # 打分并检查是否需要转发到更好的模型
-                if output_path != "success":
-                    logger.debug(f"[API Server] Starting scoring for task {task_id}")
-                    score = await score_image_async(task_id, input_config.prompt, output_path)
-
-                    # 更新分数到日志
-                    if score is not None:
-                        update_task_score(task_id, score)
-
-                    # 检查是否需要转发到更大的模型（仅对SD3/SD3.5模型且得分<0.7且非重试任务的情况）
-                    if (
-                        score is not None
-                        and score < 0.7
-                        and engine.model_class_name in ["sd3", "sd3.5"]
-                        and not is_retry_task
-                    ):
-                        logger.info(
-                            f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
-                        )
-                        await forward_to_better_model(task_id, input_config, score, target_port=8001)
-                    else:
-                        # 任务完成，写入日志文件
-                        finalize_and_write_task_log(task_id)
-                        if is_retry_task:
-                            logger.info(
-                                f"[API Server] Task {task_id} is a retry task (Better Model), no further forwarding"
-                            )
-                        elif score is not None and score >= 0.7:
-                            logger.info(
-                                f"[API Server] Task {task_id} score {score} >= 0.7, no need to forward"
-                            )
-                        elif engine.model_class_name not in ["sd3", "sd3.5"]:
-                            logger.debug(
-                                f"[API Server] Task {task_id} model is not SD3/SD3.5, skipping forward check"
-                            )
-                else:
-                    logger.debug(
-                        f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
-                    )
+                # 对于所有需要并行的模式，后续处理都在后台进行，实现并行执行
+                # 包括：random, greedy_ilp, fifo, cascade_small, cascade_large
+                # 这样process_queue可以立即继续处理下一个任务，实现真正的并行
+                _schedule_task(
+                    process_task_after_generation(task_id, input_config, output_path, engine_config),
+                    description=f"process_task_after_generation[{task_id}]"
+                )
 
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
 
@@ -769,6 +906,29 @@ async def process_queue():
 
                 _log_parallel_parameters(task_id, engine_config.parallel_config)
 
+                # Record deadline and k_assigned from engine_config if available (for cascade strategies)
+                if hasattr(engine_config, 'original_ddl') and engine_config.original_ddl:
+                    with task_logs_lock:
+                        if task_id in task_logs:
+                            task_logs[task_id]["deadline"] = engine_config.original_ddl
+                        else:
+                            # Check if this is a retry task
+                            for orig_id, log_data in task_logs.items():
+                                if log_data.get("second_task_id") == task_id:
+                                    task_logs[orig_id]["deadline"] = engine_config.original_ddl
+                                    break
+                
+                if hasattr(engine_config, 'k_assigned') and engine_config.k_assigned:
+                    with task_logs_lock:
+                        if task_id in task_logs:
+                            task_logs[task_id]["first_k"] = engine_config.k_assigned
+                        else:
+                            # Check if this is a retry task
+                            for orig_id, log_data in task_logs.items():
+                                if log_data.get("second_task_id") == task_id:
+                                    task_logs[orig_id]["second_k"] = engine_config.k_assigned
+                                    break
+
                 # Generate image
                 logger.debug(
                     f"before enter await generate_image, parallel_config.ulysses_degree is {engine_config.parallel_config.ulysses_degree}"
@@ -782,72 +942,46 @@ async def process_queue():
                 )
                 _update_result(task_id, status="completed", output=output_path)
 
-                # 从 executor_timing_logs 获取 executor 时间并更新 task_logs
-                await update_task_timing_from_executor(task_id, output_path)
-
-                # 检查是否是重试任务
-                is_retry_task = "_retry" in task_id
-
-                # 打分并检查是否需要转发到更好的模型
-                if output_path != "success":
-                    logger.debug(f"[API Server] Starting scoring for task {task_id}")
-                    score = await score_image_async(task_id, input_config.prompt, output_path)
-
-                    if score is not None:
-                        update_task_score(task_id, score)
-
-                    # 添加调试日志
-                    logger.debug(
-                        f"[API Server] Task {task_id} - Score check: score={score}, "
-                        f"model_class_name={engine.model_class_name}, "
-                        f"is_retry_task={is_retry_task}, "
-                        f"should_forward={score is not None and score < 0.7 and engine.model_class_name in ['sd3', 'sd3.5'] and not is_retry_task}"
+                # 对于cascade模式，所有后续处理都在后台进行，实现并行执行
+                if engine.search_mode in ["cascade_small", "cascade_large"]:
+                    # 创建后台任务来处理所有后续逻辑（文件查找、打分、转发等）
+                    _schedule_task(
+                        process_task_after_generation(task_id, input_config, output_path, engine_config),
+                        description=f"process_task_after_generation[{task_id}]"
                     )
-                    
-                    if (
-                        score is not None
-                        and score < 0.7
-                        and engine.model_class_name in ["sd3", "sd3.5"]
-                        and not is_retry_task
-                    ):
-                        logger.info(
-                            f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
-                        )
-                        # Get original_ddl from engine_config (set by cascade scheduler)
-                        task_original_ddl = getattr(engine_config, 'original_ddl', None)
-                        await forward_to_better_model(
-                            task_id, input_config, score, target_port=8001,
-                            original_ddl=task_original_ddl
-                        )
-                    else:
-                        finalize_and_write_task_log(task_id)
-                        if is_retry_task:
+                else:
+                    # 对于其他模式（multi_machine_efficient_ilp, greedy_splitk），使用原有逻辑
+                    await update_task_timing_from_executor(task_id, output_path)
+                    is_retry_task = "_retry" in task_id
+                    if output_path != "success":
+                        logger.debug(f"[API Server] Starting scoring for task {task_id}")
+                        score = await score_image_async(task_id, input_config.prompt, output_path)
+                        if score is not None:
+                            update_task_score(task_id, score)
+                        if (
+                            score is not None
+                            and score < 0.7
+                            and engine.model_class_name in ["sd3", "sd3.5"]
+                            and not is_retry_task
+                        ):
                             logger.info(
-                                f"[API Server] Task {task_id} is a retry task (Better Model), no further forwarding"
+                                f"[API Server] Task {task_id} score {score} < 0.7, forwarding to better model"
                             )
-                        elif score is not None and score >= 0.7:
-                            logger.info(
-                                f"[API Server] Task {task_id} score {score} >= 0.7, no need to forward"
-                            )
-                        elif engine.model_class_name not in ["sd3", "sd3.5"]:
-                            logger.warning(
-                                f"[API Server] Task {task_id} model is not SD3/SD3.5 (model_class_name={engine.model_class_name}), skipping forward check"
-                            )
-                        elif score is None:
-                            logger.warning(
-                                f"[API Server] Task {task_id} score is None, cannot forward"
+                            task_original_ddl = getattr(engine_config, 'original_ddl', None)
+                            if task_original_ddl is None:
+                                with task_logs_lock:
+                                    if task_id in task_logs and "deadline" in task_logs[task_id]:
+                                        task_original_ddl = task_logs[task_id]["deadline"]
+                            await forward_to_better_model(
+                                task_id, input_config, score, target_port=8001,
+                                original_ddl=task_original_ddl
                             )
                         else:
-                            logger.warning(
-                                f"[API Server] Task {task_id} score {score} < 0.7 but not forwarding (unknown reason)"
-                            )
-                else:
-                    logger.debug(
-                        f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
-                    )
-                
-                # Notify scheduler that task is completed (for cascade strategies)
-                scheduler.task_completed(task_id)
+                            finalize_and_write_task_log(task_id)
+                    else:
+                        logger.debug(
+                            f"[API Server] Skipping scoring for task {task_id} (no valid image path)"
+                        )
 
                 logger.info(f"The remaining tasks left:{len(scheduler._queue)}")
 
@@ -992,7 +1126,7 @@ async def queue_status():
         - running_tasks: List of {t_dict, k_bar_time, k_assigned} for running tasks
         - m_L: Number of GPUs for this server
     """
-    k_bar = 2  # Default parallelism for estimation
+    k_bar = 1  # Default parallelism for estimation
     
     queue_info = []
     for task in scheduler._queue:
@@ -1078,6 +1212,7 @@ async def generate(request: Request):
     original_first_start = request_dict.get("original_first_start", None)
     original_first_end = request_dict.get("original_first_end", None)
     original_first_score = request_dict.get("original_first_score", None)
+    original_first_k = request_dict.get("original_first_k", None)
     # 原始deadline (用于cascade_large调度保持SLO一致性)
     original_ddl = request_dict.get("original_ddl", None)
 
@@ -1093,9 +1228,11 @@ async def generate(request: Request):
             task_logs[original_task_id] = {
                 "prompt": prompt,
                 "arrival_time": original_arrival_time if original_arrival_time else "N/A",
+                "deadline": original_ddl if original_ddl else "N/A",  # Use original deadline
                 "first_start": original_first_start if original_first_start else "N/A",
                 "first_end": original_first_end if original_first_end else "N/A",
                 "first_score": original_first_score if original_first_score else "N/A",
+                "first_k": original_first_k if original_first_k is not None else "N/A",
                 "retry": True,
                 "second_arrival": arrival_time,
                 "second_task_id": task_id,
@@ -1114,6 +1251,9 @@ async def generate(request: Request):
     else:
         num_visible_gpus = len(cuda_visible_devices.split(","))
 
+    # Check if we should use cascade parallelism data (for FIFO comparison)
+    use_cascade_parallelism = (scheduler.strategy_name == "fifo")
+    
     # The parallelism parameter is automatically determined based on the input size.
     (
         data_parallel_degree,
@@ -1129,6 +1269,7 @@ async def generate(request: Request):
         num_frames,
         num_visible_gpus,
         engine.engine_config.runtime_config.use_parallel_text_encoder,
+        use_cascade_parallelism,
     )
     logger.debug(
         f"The parallel degree is determined as: data_parallel_degree={data_parallel_degree}, use_cfg_parallel={use_cfg_parallel}, ulysses_degree={ulysses_degree}, ring_degree={ring_degree}, tensor_parallel_degree={tensor_parallel_degree}, pipefusion_parallel_degree={pipefusion_parallel_degree}"
@@ -1170,6 +1311,31 @@ async def generate(request: Request):
         else (height * width) // (16 * 16)
     )
     start_time = time.time()
+    
+    # Calculate deadline for FIFO mode (same method as cascade)
+    if scheduler.strategy_name == "fifo":
+        # Get performance data for deadline calculation
+        model_name = engine.model_class_name
+        profile_key = make_profile_key(input_config)
+        t_dict = engine.model_profiler.get_performance_data(model_name, profile_key)
+        t_dict = {k: v * input_config.num_inference_steps for k, v in t_dict.items()}
+        
+        # Import estimate_ddl from scheduler
+        from hetu_dit.core.request_manager.scheduler import estimate_ddl
+        ddl_rel_sec = estimate_ddl(t_dict, input_config.height, input_config.width)
+        # Use arrival_time for deadline calculation (consistent with cascade and preload_tasks)
+        ddl_abs = int(arrival_time + ddl_rel_sec)
+        
+        # Store deadline in task_logs
+        # For retry tasks, deadline should already be set from original task
+        with task_logs_lock:
+            # Check both task_id and original_task_id (for retry tasks)
+            log_key = original_task_id if (is_retry and original_task_id) else task_id
+            if log_key in task_logs:
+                # Only set deadline if not already set (preserve original deadline for retry tasks)
+                if "deadline" not in task_logs[log_key] or task_logs[log_key]["deadline"] == "N/A":
+                    task_logs[log_key]["deadline"] = ddl_abs
+    
     if (
         engine.search_mode == "efficient_ilp"
         or engine.search_mode == "multi_machine_efficient_ilp"
@@ -1251,6 +1417,9 @@ async def preload_tasks(request: Request):
                     "retry": False,
                 }
             
+            # Check if we should use cascade parallelism data (for FIFO comparison)
+            use_cascade_parallelism = (scheduler.strategy_name == "fifo")
+            
             # Determine parallel degrees
             (
                 data_parallel_degree,
@@ -1266,6 +1435,7 @@ async def preload_tasks(request: Request):
                 num_frames,
                 num_visible_gpus,
                 engine.engine_config.runtime_config.use_parallel_text_encoder,
+                use_cascade_parallelism,
             )
             
             if engine.use_disaggregated_encode_decode:
@@ -1306,6 +1476,25 @@ async def preload_tasks(request: Request):
                 if num_frames > 1
                 else (height * width) // (16 * 16)
             )
+            
+            # Calculate deadline for FIFO mode (same method as cascade)
+            if scheduler.strategy_name == "fifo":
+                # Get performance data for deadline calculation
+                model_name = engine.model_class_name
+                profile_key = make_profile_key(input_config)
+                t_dict = engine.model_profiler.get_performance_data(model_name, profile_key)
+                t_dict = {k: v * input_config.num_inference_steps for k, v in t_dict.items()}
+                
+                # Import estimate_ddl from scheduler
+                from hetu_dit.core.request_manager.scheduler import estimate_ddl
+                ddl_rel_sec = estimate_ddl(t_dict, input_config.height, input_config.width)
+                # Use arrival_time for deadline calculation (consistent with cascade)
+                ddl_abs = int(arrival_time + ddl_rel_sec)
+                
+                # Store deadline in task_logs
+                with task_logs_lock:
+                    if task_id in task_logs:
+                        task_logs[task_id]["deadline"] = ddl_abs
             
             if (
                 engine.search_mode == "efficient_ilp"
@@ -1640,6 +1829,34 @@ async def generate_image(
     logger.debug(f"[generate_image] Task {task_id} - Search directories: {search_dirs}")
     logger.debug(f"[generate_image] Task {task_id} - Filename patterns: {filename_patterns}")
 
+    # 对于FIFO和cascade模式，快速检查一次文件，不阻塞等待，以实现并行执行
+    if search_mode in ["fifo", "cascade_small", "cascade_large"]:
+        # 快速检查一次，如果找不到就立即返回"success"，让后续逻辑在后台处理
+        for search_dir in search_dirs:
+            if not os.path.exists(search_dir):
+                continue
+            for pattern in filename_patterns:
+                search_pattern = os.path.join(search_dir, pattern)
+                try:
+                    matching_files = glob.glob(search_pattern)
+                    for image_path in matching_files:
+                        if os.path.exists(image_path):
+                            if await verify_image_integrity(image_path, task_id):
+                                logger.info(
+                                    f"[generate_image] Task {task_id} - Image file found immediately: {image_path}"
+                                )
+                                return image_path
+                except Exception as e:
+                    logger.debug(
+                        f"[generate_image] Task {task_id} - Error searching pattern {search_pattern}: {e}"
+                    )
+        # 文件还未生成，立即返回"success"，不阻塞
+        logger.debug(
+            f"[generate_image] Task {task_id} - Image file not ready yet, returning 'success' for parallel execution"
+        )
+        return "success"
+
+    # 对于其他模式，保持原有的等待逻辑
     # 等待图片文件生成（最多等待10秒，每0.2秒检查一次）
     max_wait_time = 10
     wait_interval = 0.2
@@ -1712,6 +1929,275 @@ async def generate_image(
     logger.debug(f"[generate_image] Task {task_id} - Searched in directories: {search_dirs}")
     logger.debug(f"[generate_image] Task {task_id} - Searched for patterns: {filename_patterns}")
     return "success"
+
+
+async def process_task_after_generation(
+    task_id: str,
+    input_config: InputConfig,
+    output_path: str,
+    engine_config: EngineConfig,
+):
+    """在后台处理任务生成后的所有逻辑（文件查找、打分、转发等）
+    
+    这个函数在后台运行，不阻塞process_queue，从而实现并行执行。
+    
+    Args:
+        task_id: 任务ID
+        input_config: 输入配置
+        output_path: generate_image返回的路径（可能是"success"）
+        engine_config: 引擎配置
+    """
+    # 如果output_path是"success"，需要先查找文件
+    if output_path == "success":
+        output_path = await find_image_file(task_id, max_wait_time=10.0)
+        if output_path is None:
+            output_path = "success"
+    
+    # 更新executor时间
+    await update_task_timing_from_executor(task_id, output_path)
+    
+    # 检查是否是重试任务
+    is_retry_task = "_retry" in task_id
+    
+    # 打分并检查是否需要转发到更好的模型
+    if output_path != "success":
+        logger.debug(f"[process_task_after_generation] Starting scoring for task {task_id}")
+        score = await score_image_async(task_id, input_config.prompt, output_path)
+        
+        if score is not None:
+            update_task_score(task_id, score)
+        
+        # 检查是否需要转发到更大的模型
+        if (
+            score is not None
+            and score < 0.7
+            and engine.model_class_name in ["sd3", "sd3.5"]
+            and not is_retry_task
+        ):
+            logger.info(
+                f"[process_task_after_generation] Task {task_id} score {score} < 0.7, forwarding to better model"
+            )
+            # Get original_ddl from engine_config or task_logs
+            task_original_ddl = getattr(engine_config, 'original_ddl', None)
+            if task_original_ddl is None:
+                with task_logs_lock:
+                    if task_id in task_logs and "deadline" in task_logs[task_id]:
+                        task_original_ddl = task_logs[task_id]["deadline"]
+            await forward_to_better_model(task_id, input_config, score, target_port=8001, original_ddl=task_original_ddl)
+        else:
+            finalize_and_write_task_log(task_id)
+            if is_retry_task:
+                logger.info(
+                    f"[process_task_after_generation] Task {task_id} is a retry task, no further forwarding"
+                )
+            elif score is not None and score >= 0.7:
+                logger.info(
+                    f"[process_task_after_generation] Task {task_id} score {score} >= 0.7, no need to forward"
+                )
+    else:
+        logger.debug(
+            f"[process_task_after_generation] Skipping scoring for task {task_id} (no valid image path)"
+        )
+        finalize_and_write_task_log(task_id)
+    
+    # Notify scheduler that task is completed (for cascade strategies)
+    if engine.search_mode in ["cascade_small", "cascade_large"]:
+        scheduler.task_completed(task_id)
+
+
+async def find_image_file(
+    task_id: str,
+    max_wait_time: float = 10.0,
+    wait_interval: float = 0.2,
+) -> Optional[str]:
+    """查找图片文件
+    
+    Args:
+        task_id: 任务ID
+        max_wait_time: 最大等待时间（秒）
+        wait_interval: 检查间隔（秒）
+    
+    Returns:
+        找到的文件路径，如果未找到返回None
+    """
+    filename_patterns = [
+        f"stable_diffusion_3_result_{task_id}.png",
+        f"stable_diffusion_3_result_*{task_id}*.png",
+        f"*stable_diffusion_3_result*{task_id}*.png",
+    ]
+    
+    current_dir = os.getcwd()
+    api_server_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(os.path.dirname(api_server_dir))
+    
+    search_dirs = [
+        os.path.join(current_dir, "results"),
+        os.path.join(project_root, "scripts", "results"),
+        os.path.join(project_root, "results"),
+    ]
+    
+    filtered_dirs = []
+    for d in search_dirs:
+        abs_d = os.path.abspath(d)
+        if os.path.exists(abs_d) or os.path.exists(os.path.dirname(abs_d)):
+            filtered_dirs.append(abs_d)
+    search_dirs = list(set(filtered_dirs))
+    
+    total_waited = 0
+    while total_waited < max_wait_time:
+        for search_dir in search_dirs:
+            if not os.path.exists(search_dir):
+                continue
+            for pattern in filename_patterns:
+                search_pattern = os.path.join(search_dir, pattern)
+                try:
+                    matching_files = glob.glob(search_pattern)
+                    for image_path in matching_files:
+                        if os.path.exists(image_path):
+                            if await verify_image_integrity(image_path, task_id):
+                                logger.info(
+                                    f"[find_image_file] Task {task_id} - Found image: {image_path}"
+                                )
+                                # 更新task_logs中的图片路径
+                                with task_logs_lock:
+                                    if task_id in task_logs:
+                                        task_logs[task_id]["image_path"] = image_path
+                                    else:
+                                        # 检查是否是重试任务
+                                        for orig_id, log_data in task_logs.items():
+                                            if log_data.get("second_task_id") == task_id:
+                                                task_logs[orig_id]["image_path"] = image_path
+                                                break
+                                return image_path
+                except Exception as e:
+                    logger.debug(f"[find_image_file] Error searching {search_pattern}: {e}")
+        
+        await asyncio.sleep(wait_interval)
+        total_waited += wait_interval
+    
+    logger.warning(
+        f"[find_image_file] Task {task_id} - Image file not found after {max_wait_time}s"
+    )
+    return None
+
+
+async def find_image_and_process_task(
+    task_id: str,
+    input_config: InputConfig,
+    max_wait_time: float = 10.0,
+    wait_interval: float = 0.2,
+):
+    """在后台查找图片文件并处理后续逻辑（打分、转发等）
+    
+    Args:
+        task_id: 任务ID
+        input_config: 输入配置
+        max_wait_time: 最大等待时间（秒）
+        wait_interval: 检查间隔（秒）
+    """
+    # 构造文件名模式
+    filename_patterns = [
+        f"stable_diffusion_3_result_{task_id}.png",
+        f"stable_diffusion_3_result_*{task_id}*.png",
+        f"*stable_diffusion_3_result*{task_id}*.png",
+    ]
+    
+    # 搜索目录
+    current_dir = os.getcwd()
+    api_server_dir = os.path.dirname(os.path.abspath(__file__))
+    project_root = os.path.dirname(os.path.dirname(api_server_dir))
+    
+    search_dirs = [
+        os.path.join(current_dir, "results"),
+        os.path.join(project_root, "scripts", "results"),
+        os.path.join(project_root, "results"),
+    ]
+    
+    filtered_dirs = []
+    for d in search_dirs:
+        abs_d = os.path.abspath(d)
+        if os.path.exists(abs_d) or os.path.exists(os.path.dirname(abs_d)):
+            filtered_dirs.append(abs_d)
+    search_dirs = list(set(filtered_dirs))
+    
+    # 等待文件生成
+    total_waited = 0
+    while total_waited < max_wait_time:
+        for search_dir in search_dirs:
+            if not os.path.exists(search_dir):
+                continue
+            for pattern in filename_patterns:
+                search_pattern = os.path.join(search_dir, pattern)
+                try:
+                    matching_files = glob.glob(search_pattern)
+                    for image_path in matching_files:
+                        if os.path.exists(image_path):
+                            if await verify_image_integrity(image_path, task_id):
+                                logger.info(
+                                    f"[find_image_and_process_task] Task {task_id} - Found image: {image_path}"
+                                )
+                                # 更新task_logs中的图片路径
+                                with task_logs_lock:
+                                    if task_id in task_logs:
+                                        task_logs[task_id]["image_path"] = image_path
+                                    else:
+                                        # 检查是否是重试任务
+                                        for orig_id, log_data in task_logs.items():
+                                            if log_data.get("second_task_id") == task_id:
+                                                task_logs[orig_id]["image_path"] = image_path
+                                                break
+                                
+                                # 更新executor时间
+                                await update_task_timing_from_executor(task_id, image_path)
+                                
+                                # 打分并检查是否需要转发
+                                is_retry_task = "_retry" in task_id
+                                if not is_retry_task:
+                                    logger.debug(f"[find_image_and_process_task] Starting scoring for task {task_id}")
+                                    score = await score_image_async(task_id, input_config.prompt, image_path)
+                                    
+                                    if score is not None:
+                                        update_task_score(task_id, score)
+                                        
+                                        # 检查是否需要转发到更大的模型
+                                        if (
+                                            score < 0.7
+                                            and engine.model_class_name in ["sd3", "sd3.5"]
+                                        ):
+                                            logger.info(
+                                                f"[find_image_and_process_task] Task {task_id} score {score} < 0.7, forwarding to better model"
+                                            )
+                                            await forward_to_better_model(task_id, input_config, score, target_port=8001)
+                                        else:
+                                            finalize_and_write_task_log(task_id)
+                                            if score >= 0.7:
+                                                logger.info(
+                                                    f"[find_image_and_process_task] Task {task_id} score {score} >= 0.7, no need to forward"
+                                                )
+                                else:
+                                    # 重试任务，直接完成
+                                    finalize_and_write_task_log(task_id)
+                                    logger.info(
+                                        f"[find_image_and_process_task] Task {task_id} is a retry task, no forwarding"
+                                    )
+                                
+                                
+                                return image_path
+                except Exception as e:
+                    logger.debug(f"[find_image_and_process_task] Error searching {search_pattern}: {e}")
+        
+        await asyncio.sleep(wait_interval)
+        total_waited += wait_interval
+    
+    # 超时未找到文件
+    logger.warning(
+        f"[find_image_and_process_task] Task {task_id} - Image file not found after {max_wait_time}s"
+    )
+    # 即使找不到文件，也更新executor时间并完成日志
+    await update_task_timing_from_executor(task_id, "success")
+    finalize_and_write_task_log(task_id)
+    # Notify scheduler that task is completed (for cascade strategies)
+    return None
 
 
 def create_engine(args: argparse.Namespace) -> AsyncServingEngine:
@@ -1900,9 +2386,11 @@ def main():
 
     # Start server
     app.root_path = args.root_path
+    # 使用命令行传入的host参数，如果没有指定则使用get_loopback_host()
+    server_host = args.host if args.host is not None else get_loopback_host()
     uvicorn.run(
         app,
-        host=get_loopback_host(),
+        host=server_host,
         port=args.port,
         log_level="debug",
         timeout_keep_alive=TIMEOUT_KEEP_ALIVE,
@@ -2025,10 +2513,13 @@ def determine_parallel_degrees(
     num_frames: int,
     max_degrees: int = 8,
     use_text_encoder_parallel: bool = False,
+    use_cascade_parallelism: bool = False,
 ):
     """
     Determine parallelism parameters based on input image resolution.
     Only apply the first rule whose resulting degree product does not exceed max_degrees.
+    
+    If use_cascade_parallelism is True, use parallelism from cascade data instead of rules.
 
     Return values:
     (data_parallel_degree, use_cfg_parallel, ulysses_degree, ring_degree,
@@ -2043,68 +2534,86 @@ def determine_parallel_degrees(
     ring_degree = 1
     tensor_parallel_degree = 1
     pipefusion_parallel_degree = 1
-
-    # Random Ruled candidates in order: (condition, new degrees tuple)
-    if engine.model_class == HunyuanDiTPipeline:
-        rules = [
-            (img_size <= 768 * 768, (1, 1, 1, 1)),  # default
-            (img_size <= 1024 * 1024, (2, 1, 1, 1)),  # ulysses=2, ring=2 2211
-            (img_size <= 2048 * 2048, (4, 1, 1, 1)),  # tensor=2, pipefusion=2 1122
-            (True, (8, 1, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
-        ]
-    elif engine.model_class == StableDiffusion3Pipeline:
-        rules = [
-            (img_size <= 1024 * 1536, (1, 1, 1, 1)),
-            (True, (2, 1, 1, 1)),
-        ]
-    elif engine.model_class == FluxPipeline:
-        rules = [
-            (img_size <= 512 * 512, (1, 1, 1, 1)),  # default
-            (img_size <= 1536 * 1536, (2, 1, 1, 1)),  # ulysses=2 2111
-            (True, (4, 1, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
-        ]
-    elif engine.model_class == CogVideoXPipeline:
-        rules = [
-            (img_size <= 768 * 1024 * 33, (1, 1, 1, 1)),
-            (img_size <= 1024 * 1024 * 65, (2, 1, 1, 1)),
-            (True, (4, 1, 1, 1)),
-        ]
-
-    elif engine.model_class == HunyuanVideoPipeline:
-        rules = [
-            (img_size <= 720 * 1280 * 17, (1, 1, 1, 1)),
-            (img_size <= 720 * 1280 * 33, (2, 1, 1, 1)),  # default
-            (img_size <= 720 * 1280 * 65, (4, 1, 1, 1)),  # ulysses=2 2111
-            (True, (8, 1, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
-        ]
-    elif num_frames <= 1:
-        rules = [
-            (img_size <= 256 * 128, (1, 1, 1, 1)),  # default
-            (img_size <= 256 * 256, (2, 1, 1, 1)),  # ulysses=2 2111
-            (img_size <= 256 * 512, (1, 4, 1, 1)),  # ulysses=2, pipefusion=2 2112
-            (img_size <= 512 * 512, (2, 2, 1, 1)),  # ulysses=2, ring=2 2211
-            (img_size <= 1024 * 512, (1, 1, 2, 2)),  # tensor=2, pipefusion=2 1122
-            (True, (2, 2, 1, 2)),  # ulysses=2, ring=2, pipefusion=2 2212
-        ]
+    
+    # If using cascade parallelism data (for FIFO comparison), get k from cascade data
+    if use_cascade_parallelism:
+        # Note: This function receives (height, width, ...) as parameters
+        # get_next_cascade_parallelism expects (width, height)
+        # Log for debugging
+        logger.info(f"[FIFO-Cascade] Looking for parallelism: received height={height}, width={width}, searching for {width}x{height}")
+        cascade_k = get_next_cascade_parallelism(width, height)
+        if cascade_k is not None and cascade_k > 0:
+            # Use cascade_k as ulysses_degree
+            if cascade_k <= max_degrees:
+                ulysses_degree = cascade_k
+                logger.info(f"[FIFO-Cascade] Using cascade parallelism: k={cascade_k} for {width}x{height}")
+            else:
+                logger.warning(f"[FIFO-Cascade] Cascade k={cascade_k} exceeds max_degrees={max_degrees}, using default")
+        else:
+            logger.warning(f"[FIFO-Cascade] No cascade data for {width}x{height}, using default parallelism")
     else:
-        rules = [
-            (img_size <= 192 * 912 * 9, (1, 1, 1, 1)),  # default
-            (img_size <= 192 * 384 * 9, (2, 1, 1, 1)),  # ulysses=2 2111
-            (img_size <= 384 * 384 * 9, (4, 1, 1, 1)),  # ulysses=2, pipefusion=2 2112
-            (img_size <= 768 * 384 * 9, (2, 2, 1, 1)),  # ulysses=2, ring=2 2211
-            (img_size <= 768 * 768 * 9, (1, 1, 4, 1)),  # tensor=2, pipefusion=2 1122
-            (True, (2, 4, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
-        ]
+        # Original rule-based parallelism determination
+        # Random Ruled candidates in order: (condition, new degrees tuple)
+        if engine.model_class == HunyuanDiTPipeline:
+            rules = [
+                (img_size <= 768 * 768, (1, 1, 1, 1)),  # default
+                (img_size <= 1024 * 1024, (2, 1, 1, 1)),  # ulysses=2, ring=2 2211
+                (img_size <= 2048 * 2048, (4, 1, 1, 1)),  # tensor=2, pipefusion=2 1122
+                (True, (8, 1, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
+            ]
+        elif engine.model_class == StableDiffusion3Pipeline:
+            rules = [
+                (img_size <= 1024 * 1536, (1, 1, 1, 1)),
+                (True, (2, 1, 1, 1)),
+            ]
+        elif engine.model_class == FluxPipeline:
+            rules = [
+                (img_size <= 512 * 512, (1, 1, 1, 1)),  # default
+                (img_size <= 1536 * 1536, (2, 1, 1, 1)),  # ulysses=2 2111
+                (True, (4, 1, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
+            ]
+        elif engine.model_class == CogVideoXPipeline:
+            rules = [
+                (img_size <= 768 * 1024 * 33, (1, 1, 1, 1)),
+                (img_size <= 1024 * 1024 * 65, (2, 1, 1, 1)),
+                (True, (4, 1, 1, 1)),
+            ]
 
-    for condition, (uly, ring, tensor, pipe) in rules:
-        if condition:
-            total_degree = data_parallel_degree * uly * ring * tensor * pipe
-            if total_degree <= max_degrees:
-                ulysses_degree = uly
-                ring_degree = ring
-                tensor_parallel_degree = tensor
-                pipefusion_parallel_degree = pipe
-            break  # Only apply the first matching rule
+        elif engine.model_class == HunyuanVideoPipeline:
+            rules = [
+                (img_size <= 720 * 1280 * 17, (1, 1, 1, 1)),
+                (img_size <= 720 * 1280 * 33, (2, 1, 1, 1)),  # default
+                (img_size <= 720 * 1280 * 65, (4, 1, 1, 1)),  # ulysses=2 2111
+                (True, (8, 1, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
+            ]
+        elif num_frames <= 1:
+            rules = [
+                (img_size <= 256 * 128, (1, 1, 1, 1)),  # default
+                (img_size <= 256 * 256, (2, 1, 1, 1)),  # ulysses=2 2111
+                (img_size <= 256 * 512, (1, 4, 1, 1)),  # ulysses=2, pipefusion=2 2112
+                (img_size <= 512 * 512, (2, 2, 1, 1)),  # ulysses=2, ring=2 2211
+                (img_size <= 1024 * 512, (1, 1, 2, 2)),  # tensor=2, pipefusion=2 1122
+                (True, (2, 2, 1, 2)),  # ulysses=2, ring=2, pipefusion=2 2212
+            ]
+        else:
+            rules = [
+                (img_size <= 192 * 912 * 9, (1, 1, 1, 1)),  # default
+                (img_size <= 192 * 384 * 9, (2, 1, 1, 1)),  # ulysses=2 2111
+                (img_size <= 384 * 384 * 9, (4, 1, 1, 1)),  # ulysses=2, pipefusion=2 2112
+                (img_size <= 768 * 384 * 9, (2, 2, 1, 1)),  # ulysses=2, ring=2 2211
+                (img_size <= 768 * 768 * 9, (1, 1, 4, 1)),  # tensor=2, pipefusion=2 1122
+                (True, (2, 4, 1, 1)),  # ulysses=2, ring=2, pipefusion=2 2212
+            ]
+
+        for condition, (uly, ring, tensor, pipe) in rules:
+            if condition:
+                total_degree = data_parallel_degree * uly * ring * tensor * pipe
+                if total_degree <= max_degrees:
+                    ulysses_degree = uly
+                    ring_degree = ring
+                    tensor_parallel_degree = tensor
+                    pipefusion_parallel_degree = pipe
+                break  # Only apply the first matching rule
 
     if use_text_encoder_parallel:
 

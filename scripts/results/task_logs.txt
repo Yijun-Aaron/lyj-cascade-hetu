@@ -1,22 +1,492 @@
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136719.6666462, First Start: 1768136724.1560366, First End: 1768136726.30306, First Score: 1.9149633646011353, Retry: False
+Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-2_128x512_retry_128x512.png, Arrival: 1769964373.7117534, Deadline: 1769964404, First Start: 1769964383.923021, First End: 1769964386.5968626, First Score: -0.9730737805366516, First K: 1, 
+Second Start: 1769964386.9597733, 
+Second End: 1769964390.7196512, Second Score: -0.8554359078407288, Second K: 1, Retry: True
 
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768136719.731615, First Start: 1768136727.5723982, First End: 1768136730.0112848, First Score: 1.5162577629089355, Retry: False
+Prompt: A medieval village under the stars, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-1_512x256_retry_512x256.png, Arrival: 1769964373.6450865, Deadline: 1769964404, First Start: 1769964383.8038158, First End: 1769964386.8265486, First Score: 0.6017650961875916, First K: 1, 
+Second Start: 1769964387.0802374, 
+Second End: 1769964390.7342048, Second Score: 0.9274523258209229, Second K: 1, Retry: True
 
-Prompt: A cat wearing a wizard hat, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-7_1536x1536.png, Arrival: 1768136719.8326073, First Start: 1768136732.149683, First End: 1768136739.3042166, First Score: 1.2919564247131348, Retry: False
+Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-0_256x1024_retry_256x1024.png, Arrival: 1769964373.57842, Deadline: 1769964416, First Start: 1769964383.6769083, First End: 1769964386.8267612, First Score: 0.4120672345161438, First K: 1, 
+Second Start: 1769964387.2027051, 
+Second End: 1769964391.0027492, Second Score: 0.7980489730834961, Second K: 1, Retry: True
 
-Prompt: A pirate ship battling a sea monster, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-9_1536x1536.png, Arrival: 1768136719.8989708, First Start: 1768136741.6703675, First End: 1768136746.9750612, First Score: 0.7633227109909058, Retry: False
+Prompt: A majestic waterfall in the jungle, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-3_1024x512.png, Arrival: 1769964373.77842, Deadline: 1769964472, First Start: 1769964386.8954992, First End: 1769964390.9968255, First Score: 0.7144150137901306, First K: 4, Retry: False
 
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136798.9241016, First Start: 1768136803.114311, First End: 1768136805.3074994, First Score: 1.9149633646011353, Retry: False
+Prompt: A cat wearing a wizard hat, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-7_512x256.png, Arrival: 1769964374.0450866, Deadline: 1769964405, First Start: 1769964391.2504206, First End: 1769964392.5153584, First Score: 1.6196104288101196, First K: 1, Retry: False
 
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-task-0_256x256_retry_256x256.png, Arrival: 1768136798.8578355, First Start: 1768136798.9490058, First End: 1768136801.0333729, First Score: -0.40974488854408264, 
-Second Start: 1768136801.2093318, 
-Second End: 1768136805.8117344, Second Score: 0.7718614339828491, Retry: True
+Prompt: A cozy cabin covered with snow, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-5_1024x256.png, Arrival: 1769964373.9117532, Deadline: 1769964416, First Start: 1769964390.8130786, First End: 1769964392.4741817, First Score: 0.891078770160675, First K: 1, Retry: False
 
-Prompt: A futuristic cityscape, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-task-0_256x256_retry_256x256.png, Arrival: 1768136980.226722, First Start: 1768136980.3234081, First End: 1768136982.2623541, First Score: -0.40974488854408264, 
-Second Start: 1768136982.5851953, 
-Second End: 1768136986.894668, Second Score: 0.7718614339828491, Retry: True
+Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-4_128x128_retry_128x128.png, Arrival: 1769964373.8450866, Deadline: 1769964407, First Start: 1769964390.6596508, First End: 1769964392.3735256, First Score: -1.7619818449020386, First K: 1, 
+Second Start: 1769964392.5881336, 
+Second End: 1769964394.7849216, Second Score: -2.175931215286255, Second K: 1, Retry: True
 
-Prompt: A dragon flying over mountains, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-2_1024x1024.png, Arrival: 1768136980.2933369, First Start: 1768136984.894755, First End: 1768136987.0242746, First Score: 1.9149633646011353, Retry: False
+Prompt: A serene lake at sunrise, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-8_256x128_retry_256x128.png, Arrival: 1769964374.1117532, Deadline: 1769964409, First Start: 1769964391.7595966, First End: 1769964392.87158, First Score: -1.2511721849441528, First K: 1, 
+Second Start: 1769964393.0004845, 
+Second End: 1769964396.2502513, Second Score: -1.4742505550384521, Second K: 1, Retry: True
 
-Prompt: An astronaut riding a horse on Mars, Image: /home/infer/liuyijun/lyj-cascade-hetu/scripts/results/stable_diffusion_3_result_task-4_1024x1024.png, Arrival: 1768136980.3599348, First Start: 1768136988.7958224, First End: 1768136991.2367804, First Score: 1.5162577629089355, Retry: False
+Prompt: A lighthouse on a stormy coast, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-15_512x256.png, Arrival: 1769964374.57842, Deadline: 1769964405, First Start: 1769964402.426966, First End: 1769964403.8101912, First Score: 0.8036468625068665, First K: 1, Retry: False
+
+Prompt: A bustling night market in Asia, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-6_1024x1024_retry_1024x1024.png, Arrival: 1769964373.97842, Deadline: 1769964698, First Start: 1769964390.983136, First End: 1769964394.9862144, First Score: 0.6440317034721375, First K: 1, 
+Second Start: 1769964395.4260597, 
+Second End: 1769964404.0550632, Second Score: 0.6510389447212219, Second K: 1, Retry: True
+
+Prompt: A magnificent mountain temple, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-17_512x1024.png, Arrival: 1769964374.7117534, Deadline: 1769964473, First Start: 1769964404.3258617, First End: 1769964407.1365933, First Score: 1.699913740158081, First K: 4, Retry: False
+
+Prompt: A unicorn running through clouds, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-18_128x256.png, Arrival: 1769964374.77842, Deadline: 1769964409, First Start: 1769964406.8364685, First End: 1769964407.8904586, First Score: 0.975725531578064, First K: 1, Retry: False
+
+Prompt: A panda eating bamboo in a forest, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-20_512x512.png, Arrival: 1769964374.9117532, Deadline: 1769964418, First Start: 1769964408.0496333, First End: 1769964409.8686533, First Score: 1.2343485355377197, First K: 2, Retry: False
+
+Prompt: A mouse with a parachute, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-22_256x256.png, Arrival: 1769964375.0450866, Deadline: 1769964406, First Start: 1769964408.9679751, First End: 1769964410.1707413, First Score: 1.699696660041809, First K: 1, Retry: False
+
+Prompt: A pirate ship battling a sea monster, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-9_512x1024_retry_512x1024.png, Arrival: 1769964374.1784198, Deadline: 1769964473, First Start: 1769964395.3105042, First End: 1769964398.2278707, First Score: 0.2901136875152588, First K: 4, 
+Second Start: 1769964404.3809698, 
+Second End: 1769964410.8937867, Second Score: 1.3843140602111816, Second K: 4, Retry: True
+
+Prompt: A giant robot in a futuristic city, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-10_256x512_retry_256x512.png, Arrival: 1769964374.2450867, Deadline: 1769964405, First Start: 1769964397.821434, First End: 1769964399.0769823, First Score: -1.7598284482955933, First K: 1, 
+Second Start: 1769964410.3042514, 
+Second End: 1769964412.6389923, Second Score: -0.3057767450809479, Second K: 1, Retry: True
+
+Prompt: A train crossing a desert canyon, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-11_128x256_retry_128x256.png, Arrival: 1769964374.3117533, Deadline: 1769964409, First Start: 1769964397.9966478, First End: 1769964399.4283988, First Score: 0.35562729835510254, First K: 1, 
+Second Start: 1769964410.6341488, 
+Second End: 1769964412.7774558, Second Score: 0.769180178642273, Second K: 1, Retry: True
+
+Prompt: A magical forest glowing at dusk, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-12_1024x128_retry_1024x128.png, Arrival: 1769964374.3784199, Deadline: 1769964405, First Start: 1769964398.1558938, First End: 1769964399.2860544, First Score: -0.21656543016433716, First K: 1, 
+Second Start: 1769964410.4688485, 
+Second End: 1769964412.8543885, Second Score: -0.56048983335495, Second K: 1, Retry: True
+
+Prompt: Superheroes gathering for a feast, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-24_1024x1024.png, Arrival: 1769964375.1784198, Deadline: 1769964700, First Start: 1769964410.0894997, First End: 1769964414.16946, First Score: 1.9631916284561157, First K: 1, Retry: False
+
+Prompt: A spaceship landing on an alien planet, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-28_1024x512.png, Arrival: 1769964375.4450865, Deadline: 1769964474, First Start: 1769964416.3680065, First End: 1769964418.6228063, First Score: 1.6407550573349, First K: 1, Retry: False
+
+Prompt: A skier performing tricks, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-32_512x512.png, Arrival: 1769964375.7117534, Deadline: 1769964419, First Start: 1769964417.6165996, First End: 1769964418.9244184, First Score: 0.856458306312561, First K: 1, Retry: False
+
+Prompt: A bustling cyberpunk street scene, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-13_1024x512_retry_1024x512.png, Arrival: 1769964374.4450865, Deadline: 1769964473, First Start: 1769964399.7044277, First End: 1769964402.630493, First Score: 0.6093006134033203, First K: 4, 
+Second Start: 1769964413.124885, 
+Second End: 1769964419.2242436, Second Score: 0.7861951589584351, Second K: 4, Retry: True
+
+Prompt: A child exploring an ancient library, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-16_256x128_retry_256x128.png, Arrival: 1769964374.6450865, Deadline: 1769964409, First Start: 1769964402.747223, First End: 1769964403.972849, First Score: -0.22466585040092468, First K: 1, 
+Second Start: 1769964418.8481994, 
+Second End: 1769964421.0725014, Second Score: -2.1412034034729004, Second K: 1, Retry: True
+
+Prompt: A vintage car in a neon-lit city, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-36_512x256.png, Arrival: 1769964375.97842, Deadline: 1769964406, First Start: 1769964420.4840035, First End: 1769964421.679021, First Score: 1.8744113445281982, First K: 1, Retry: False
+
+Prompt: A tranquil zen garden with bonsai, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-14_256x1024_retry_256x1024.png, Arrival: 1769964374.5117533, Deadline: 1769964417, First Start: 1769964402.244875, First End: 1769964404.072298, First Score: -2.0890252590179443, First K: 2, 
+Second Start: 1769964419.0438185, 
+Second End: 1769964423.0728073, Second Score: -2.0733745098114014, Second K: 2, Retry: True
+
+Prompt: A retro diner at sunset with neon lights, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-19_128x512_retry_128x512.png, Arrival: 1769964374.8450866, Deadline: 1769964405, First Start: 1769964407.021895, First End: 1769964408.8452642, First Score: 0.20322999358177185, First K: 2, 
+Second Start: 1769964421.2197893, 
+Second End: 1769964425.1713486, Second Score: 0.35427939891815186, Second K: 2, Retry: True
+
+Prompt: A robot painting a mural, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-21_128x1024_retry_128x1024.png, Arrival: 1769964374.97842, Deadline: 1769964405, First Start: 1769964408.7558498, First End: 1769964410.2481477, First Score: -1.65825617313385, First K: 1, 
+Second Start: 1769964422.692152, 
+Second End: 1769964425.1757832, Second Score: -2.192831039428711, Second K: 1, Retry: True
+
+Prompt: A surfer riding a giant wave, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-38_256x1024.png, Arrival: 1769964376.1117532, Deadline: 1769964419, First Start: 1769964423.8967285, First End: 1769964425.15963, First Score: 0.8386310935020447, First K: 1, Retry: False
+
+Prompt: A sunset over blooming tulip fields, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-23_512x128_retry_512x128.png, Arrival: 1769964375.1117532, Deadline: 1769964406, First Start: 1769964409.6780488, First End: 1769964410.8913217, First Score: -2.278958559036255, First K: 1, 
+Second Start: 1769964423.1656349, 
+Second End: 1769964425.3571274, Second Score: 0.722292959690094, Second K: 1, Retry: True
+
+Prompt: An underwater castle with mermaids, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-25_128x256_retry_128x256.png, Arrival: 1769964375.2450867, Deadline: 1769964410, First Start: 1769964410.3616939, First End: 1769964411.3756733, First Score: -0.7845743298530579, First K: 1, 
+Second Start: 1769964424.9698288, 
+Second End: 1769964427.1006787, Second Score: -0.45882007479667664, Second K: 1, Retry: True
+
+Prompt: A wolf howling at a full moon, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-26_128x128_retry_128x128.png, Arrival: 1769964375.3117533, Deadline: 1769964409, First Start: 1769964410.5760725, First End: 1769964411.65309, First Score: -0.842743992805481, First K: 1, 
+Second Start: 1769964425.2159197, 
+Second End: 1769964427.542031, Second Score: 0.8948923349380493, Second K: 1, Retry: True
+
+Prompt: Children playing in a candy land, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-27_256x1024_retry_256x1024.png, Arrival: 1769964375.3784199, Deadline: 1769964418, First Start: 1769964414.4957569, First End: 1769964416.57238, First Score: -0.9882134795188904, First K: 4, 
+Second Start: 1769964427.8138998, 
+Second End: 1769964432.257875, Second Score: -0.8539508581161499, Second K: 4, Retry: True
+
+Prompt: A cyclist racing through a mountain pass, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-46_512x1024.png, Arrival: 1769964376.6450865, Deadline: 1769964475, First Start: 1769964430.1562128, First End: 1769964433.2448356, First Score: 1.0923293828964233, First K: 2, Retry: False
+
+Prompt: A castle made from crystal, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-30_256x128_retry_256x128.png, Arrival: 1769964375.57842, Deadline: 1769964410, First Start: 1769964416.709703, First End: 1769964418.0484881, First Score: 0.26357126235961914, First K: 1, 
+Second Start: 1769964432.211508, 
+Second End: 1769964434.7171645, Second Score: 0.8378777503967285, Second K: 1, Retry: True
+
+Prompt: Jungle animals gathered at a river, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-31_128x512_retry_128x512.png, Arrival: 1769964375.6450865, Deadline: 1769964406, First Start: 1769964416.9252572, First End: 1769964418.4279037, First Score: 0.6771839261054993, First K: 1, 
+Second Start: 1769964432.3743184, 
+Second End: 1769964434.8066134, Second Score: -1.3043750524520874, Second K: 1, Retry: True
+
+Prompt: A vintage airplane flying at dawn, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-29_512x256_retry_512x256.png, Arrival: 1769964375.5117533, Deadline: 1769964406, First Start: 1769964416.5505662, First End: 1769964418.0441964, First Score: 0.6003403663635254, First K: 1, 
+Second Start: 1769964432.0459576, 
+Second End: 1769964434.806553, Second Score: 0.689987063407898, Second K: 1, Retry: True
+
+Prompt: A victorian-era detective with a magnifying glass, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-33_256x256_retry_256x256.png, Arrival: 1769964375.77842, Deadline: 1769964406, First Start: 1769964418.58144, First End: 1769964420.3594038, First Score: 0.6929689645767212, First K: 2, 
+Second Start: 1769964432.5821588, 
+Second End: 1769964434.911618, Second Score: 0.24848845601081848, Second K: 1, Retry: True
+
+Prompt: A painter working at an easel in a park, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-48_1024x1024.png, Arrival: 1769964376.77842, Deadline: 1769964701, First Start: 1769964432.7816515, First End: 1769964436.6398056, First Score: 1.6866644620895386, First K: 1, Retry: False
+
+Prompt: A fairy sitting on a mushroom, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-35_1024x128_retry_1024x128.png, Arrival: 1769964375.9117532, Deadline: 1769964406, First Start: 1769964420.2666733, First End: 1769964421.5201242, First Score: -2.2849369049072266, First K: 1, 
+Second Start: 1769964434.636517, 
+Second End: 1769964436.8910515, Second Score: 0.6367509365081787, Second K: 1, Retry: True
+
+Prompt: A rocket launching into a purple sky, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-53_1024x512.png, Arrival: 1769964377.1117532, Deadline: 1769964476, First Start: 1769964439.1582708, First End: 1769964442.4117813, First Score: 1.8039387464523315, First K: 1, Retry: False
+
+Prompt: Fireflies glowing over a quiet marsh, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-54_1024x1024.png, Arrival: 1769964377.1784198, Deadline: 1769964702, First Start: 1769964439.384689, First End: 1769964443.4714782, First Score: 0.7202268838882446, First K: 1, Retry: False
+
+Prompt: A wizard casting a spell in a library, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-57_512x1024.png, Arrival: 1769964377.3784199, Deadline: 1769964476, First Start: 1769964442.1004896, First End: 1769964444.9088435, First Score: 1.8868036270141602, First K: 1, Retry: False
+
+Prompt: A geisha holding a red umbrella, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-63_128x256.png, Arrival: 1769964377.77842, Deadline: 1769964412, First Start: 1769964445.2396455, First End: 1769964446.3852024, First Score: 1.3265873193740845, First K: 1, Retry: False
+
+Prompt: A bird delivering a letter, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-37_128x128_retry_128x128.png, Arrival: 1769964376.0450866, Deadline: 1769964410, First Start: 1769964422.217556, First End: 1769964423.9773712, First Score: -1.4638398885726929, First K: 4, 
+Second Start: 1769964442.9714925, 
+Second End: 1769964446.7577016, Second Score: -0.09962151944637299, Second K: 4, Retry: True
+
+Prompt: An enchanted cave with glowing crystals, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-34_512x1024_retry_512x1024.png, Arrival: 1769964375.8450866, Deadline: 1769964474, First Start: 1769964419.0912726, First End: 1769964421.9484353, First Score: 0.46912410855293274, First K: 2, 
+Second Start: 1769964437.1706307, 
+Second End: 1769964447.1274602, Second Score: 0.42518123984336853, Second K: 4, Retry: True
+
+Prompt: A frog king in a lily pond, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-39_128x256_retry_128x256.png, Arrival: 1769964376.1784198, Deadline: 1769964411, First Start: 1769964425.3775117, First End: 1769964427.0791984, First Score: 0.23601141571998596, First K: 4, 
+Second Start: 1769964446.7235212, 
+Second End: 1769964449.0952666, Second Score: 1.5368890762329102, Second K: 1, Retry: True
+
+Prompt: A mermaid finding a treasure chest, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-42_256x128_retry_256x128.png, Arrival: 1769964376.3784199, Deadline: 1769964411, First Start: 1769964427.4601624, First End: 1769964428.6558607, First Score: -0.4656466245651245, First K: 1, 
+Second Start: 1769964446.8968465, 
+Second End: 1769964449.297285, Second Score: 0.2986685633659363, Second K: 1, Retry: True
+
+Prompt: A snowy owl hunting at night, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-40_256x1024_retry_256x1024.png, Arrival: 1769964376.2450867, Deadline: 1769964419, First Start: 1769964427.0465286, First End: 1769964428.7791812, First Score: 0.12218981236219406, First K: 1, 
+Second Start: 1769964447.1619377, 
+Second End: 1769964450.0019062, Second Score: 0.04450482130050659, Second K: 1, Retry: True
+
+Prompt: A marathon finish line in the rain, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-66_512x1024.png, Arrival: 1769964377.97842, Deadline: 1769964476, First Start: 1769964448.5250487, First End: 1769964451.3710377, First Score: 0.9072169065475464, First K: 2, Retry: False
+
+Prompt: A castle floating in the clouds, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-43_512x128_retry_512x128.png, Arrival: 1769964376.4450865, Deadline: 1769964407, First Start: 1769964428.2668943, First End: 1769964429.4833124, First Score: -1.9917949438095093, First K: 1, 
+Second Start: 1769964449.4163039, 
+Second End: 1769964451.5698893, Second Score: -0.32950836420059204, Second K: 1, Retry: True
+
+Prompt: A snowman family celebrating winter, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-68_1024x1024.png, Arrival: 1769964378.1117532, Deadline: 1769964703, First Start: 1769964449.4830537, First End: 1769964453.6515896, First Score: 1.234555959701538, First K: 1, Retry: False
+
+Prompt: A mysterious door in the forest, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-44_256x256_retry_256x256.png, Arrival: 1769964376.5117533, Deadline: 1769964407, First Start: 1769964428.9024987, First End: 1769964429.993447, First Score: -2.2774298191070557, First K: 1, 
+Second Start: 1769964451.724434, 
+Second End: 1769964455.4949136, Second Score: -2.249098300933838, Second K: 2, Retry: True
+
+Prompt: A steampunk locomotive, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-41_512x512_retry_512x512.png, Arrival: 1769964376.3117533, Deadline: 1769964420, First Start: 1769964427.2365413, First End: 1769964429.1164498, First Score: 0.5049177408218384, First K: 2, 
+Second Start: 1769964449.1978662, 
+Second End: 1769964455.5963717, Second Score: 0.5998972058296204, Second K: 2, Retry: True
+
+Prompt: A jellyfish glowing in the deep sea, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-45_128x512_retry_128x512.png, Arrival: 1769964376.57842, Deadline: 1769964407, First Start: 1769964429.2719743, First End: 1769964433.0572593, First Score: -0.36473676562309265, First K: 2, 
+Second Start: 1769964452.899061, 
+Second End: 1769964456.4257054, Second Score: 0.1911362260580063, Second K: 2, Retry: True
+
+Prompt: A mountain goat on a steep cliff, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-49_1024x128_retry_1024x128.png, Arrival: 1769964376.8450866, Deadline: 1769964407, First Start: 1769964433.0993223, First End: 1769964434.175175, First Score: -0.10359052568674088, First K: 1, 
+Second Start: 1769964456.342678, 
+Second End: 1769964458.787711, Second Score: -0.7105262279510498, Second K: 1, Retry: True
+
+Prompt: Children playing with robots, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-47_1024x256_retry_1024x256.png, Arrival: 1769964376.7117534, Deadline: 1769964419, First Start: 1769964430.8430536, First End: 1769964433.0617876, First Score: 0.10395730286836624, First K: 2, 
+Second Start: 1769964455.3760178, 
+Second End: 1769964458.8759458, Second Score: 0.45660409331321716, Second K: 1, Retry: True
+
+Prompt: A sunset over a sunflower field, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-76_1024x512.png, Arrival: 1769964378.6450865, Deadline: 1769964477, First Start: 1769964457.1425188, First End: 1769964459.366712, First Score: 1.4158347845077515, First K: 1, Retry: False
+
+Prompt: A ballerina dancing on a music box, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-52_128x128_retry_128x128.png, Arrival: 1769964377.0450866, Deadline: 1769964411, First Start: 1769964439.0112424, First End: 1769964440.1658514, First Score: -1.1552095413208008, First K: 1, 
+Second Start: 1769964456.7163632, 
+Second End: 1769964459.2450612, Second Score: -0.972438395023346, Second K: 1, Retry: True
+
+Prompt: An explorer in an ancient temple, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-50_256x1024_retry_256x1024.png, Arrival: 1769964376.9117532, Deadline: 1769964419, First Start: 1769964436.977165, First End: 1769964439.0592349, First Score: -0.0008441409445367754, First K: 4, 
+Second Start: 1769964456.4938562, 
+Second End: 1769964459.3585544, Second Score: -2.0742712020874023, Second K: 1, Retry: True
+
+Prompt: A cyclist on a scenic mountain road, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-78_1024x256.png, Arrival: 1769964378.77842, Deadline: 1769964421, First Start: 1769964458.7015288, First End: 1769964460.6378644, First Score: 0.8357962965965271, First K: 2, Retry: False
+
+Prompt: A market street in a Moroccan city, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-56_256x256_retry_256x256.png, Arrival: 1769964377.3117533, Deadline: 1769964408, First Start: 1769964441.0253794, First End: 1769964442.2967024, First Score: -0.866296112537384, First K: 1, 
+Second Start: 1769964459.11695, 
+Second End: 1769964461.4889288, Second Score: -0.9838480353355408, Second K: 1, Retry: True
+
+Prompt: A chef preparing a dish in a gourmet kitchen, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-51_512x256_retry_512x256.png, Arrival: 1769964376.97842, Deadline: 1769964407, First Start: 1769964438.849325, First End: 1769964440.2783525, First Score: -1.442108154296875, First K: 1, 
+Second Start: 1769964457.9974716, 
+Second End: 1769964461.5706756, Second Score: -1.5500134229660034, Second K: 1, Retry: True
+
+Prompt: A family eating at a picnic table, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-79_512x512.png, Arrival: 1769964378.8450866, Deadline: 1769964422, First Start: 1769964460.2194295, First End: 1769964462.026174, First Score: 1.4931550025939941, First K: 2, Retry: False
+
+Prompt: A squirrel gathering acorns, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-59_256x128_retry_256x128.png, Arrival: 1769964377.5117533, Deadline: 1769964412, First Start: 1769964443.6032605, First End: 1769964444.7222128, First Score: -0.07544189691543579, First K: 1, 
+Second Start: 1769964460.2438505, 
+Second End: 1769964462.4581182, Second Score: -0.15028560161590576, Second K: 1, Retry: True
+
+Prompt: A knight confronting a shadow beast, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-55_1024x128_retry_1024x128.png, Arrival: 1769964377.2450867, Deadline: 1769964408, First Start: 1769964440.3216608, First End: 1769964442.380829, First Score: -2.245821952819824, First K: 2, 
+Second Start: 1769964459.5145748, 
+Second End: 1769964463.3106394, Second Score: -2.236553430557251, Second K: 2, Retry: True
+
+Prompt: A violinist playing in a grand theater, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-82_256x1024.png, Arrival: 1769964379.0450866, Deadline: 1769964422, First Start: 1769964463.4015994, First End: 1769964464.8022134, First Score: 1.1925195455551147, First K: 1, Retry: False
+
+Prompt: A fox running in the snow, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-60_128x128_retry_128x128.png, Arrival: 1769964377.57842, Deadline: 1769964411, First Start: 1769964443.9799836, First End: 1769964445.1232505, First Score: 0.25874850153923035, First K: 1, 
+Second Start: 1769964463.2179258, 
+Second End: 1769964465.5014188, Second Score: 1.0792909860610962, Second K: 1, Retry: True
+
+Prompt: Children feeding ducks in a pond, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-58_1024x256_retry_1024x256.png, Arrival: 1769964377.4450865, Deadline: 1769964420, First Start: 1769964442.8149028, First End: 1769964444.8287086, First Score: -1.8457287549972534, First K: 2, 
+Second Start: 1769964462.6045399, 
+Second End: 1769964466.3496788, Second Score: -1.1110618114471436, Second K: 2, Retry: True
+
+Prompt: A pilot sitting in a biplane cockpit, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-85_256x128.png, Arrival: 1769964379.2450867, Deadline: 1769964414, First Start: 1769964465.3613753, First End: 1769964467.0476308, First Score: 0.7030743360519409, First K: 4, Retry: False
+
+Prompt: A surfer paddling into a barrel wave, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-87_512x512.png, Arrival: 1769964379.3784199, Deadline: 1769964423, First Start: 1769964468.451042, First End: 1769964469.7112935, First Score: 0.750356137752533, First K: 1, Retry: False
+
+Prompt: A ladybug crawling on a leaf, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-89_128x256.png, Arrival: 1769964379.5117533, Deadline: 1769964414, First Start: 1769964468.8207202, First End: 1769964469.8563368, First Score: 0.9232468605041504, First K: 1, Retry: False
+
+Prompt: A fisherman on a bamboo raft at dusk, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-61_256x1024_retry_256x1024.png, Arrival: 1769964377.6450865, Deadline: 1769964420, First Start: 1769964444.4543488, First End: 1769964445.7681916, First Score: -0.4107651114463806, First K: 1, 
+Second Start: 1769964466.5992367, 
+Second End: 1769964470.9072843, Second Score: -0.2625613808631897, Second K: 4, Retry: True
+
+Prompt: A zebra drinking at a watering hole, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-88_1024x1024.png, Arrival: 1769964379.4450865, Deadline: 1769964704, First Start: 1769964468.6212645, First End: 1769964472.6553578, First Score: 1.7476694583892822, First K: 1, Retry: False
+
+Prompt: A samba festival parade, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-62_512x512_retry_512x512.png, Arrival: 1769964377.7117534, Deadline: 1769964421, First Start: 1769964445.0372736, First End: 1769964446.3457265, First Score: -0.43875250220298767, First K: 1, 
+Second Start: 1769964470.7212722, 
+Second End: 1769964473.4387922, Second Score: 0.41429540514945984, Second K: 1, Retry: True
+
+Prompt: A glassblower at work in a hot studio, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-93_256x256.png, Arrival: 1769964379.77842, Deadline: 1769964410, First Start: 1769964475.8138626, First End: 1769964477.0334876, First Score: 1.326997995376587, First K: 1, Retry: False
+
+Prompt: A bee pollinating spring flowers, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-64_512x128_retry_512x128.png, Arrival: 1769964377.8450866, Deadline: 1769964408, First Start: 1769964446.6623015, First End: 1769964448.4888203, First Score: -0.0937509760260582, First K: 4, 
+Second Start: 1769964473.6438646, 
+Second End: 1769964477.2498286, Second Score: -0.6132692098617554, Second K: 4, Retry: True
+
+Prompt: A snowy mountain cabin at twilight, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-92_1024x256.png, Arrival: 1769964379.7117534, Deadline: 1769964422, First Start: 1769964475.6429503, First End: 1769964477.1979244, First Score: 1.3624498844146729, First K: 1, Retry: False
+
+Prompt: A meteor shower over a forest, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-96_256x512.png, Arrival: 1769964379.97842, Deadline: 1769964410, First Start: 1769964477.3583887, First End: 1769964478.6133397, First Score: 1.1051708459854126, First K: 1, Retry: False
+
+Prompt: A windmill on a Dutch landscape, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-94_256x1024.png, Arrival: 1769964379.8450866, Deadline: 1769964422, First Start: 1769964476.6882572, First End: 1769964478.6090248, First Score: 0.8017069101333618, First K: 2, Retry: False
+
+Prompt: A submarine exploring a coral reef, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-65_128x512_retry_128x512.png, Arrival: 1769964377.9117532, Deadline: 1769964408, First Start: 1769964448.3375342, First End: 1769964449.9840941, First Score: -2.2831876277923584, First K: 1, 
+Second Start: 1769964477.1548092, 
+Second End: 1769964479.607741, Second Score: -2.1827850341796875, Second K: 1, Retry: True
+
+Prompt: A lighthouse keeper writing in a logbook, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-67_256x256_retry_256x256.png, Arrival: 1769964378.0450866, Deadline: 1769964409, First Start: 1769964448.762226, First End: 1769964450.0681715, First Score: -1.1566873788833618, First K: 1, 
+Second Start: 1769964477.312636, 
+Second End: 1769964479.7298687, Second Score: -1.5516557693481445, Second K: 1, Retry: True
+
+Prompt: A treasure map on an old wooden table, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-69_512x256_retry_512x256.png, Arrival: 1769964378.1784198, Deadline: 1769964409, First Start: 1769964450.1025586, First End: 1769964451.2125401, First Score: 0.5204828977584839, First K: 1, 
+Second Start: 1769964477.4777737, 
+Second End: 1769964479.753742, Second Score: 1.097917914390564, Second K: 1, Retry: True
+
+Prompt: A giant beanstalk growing above the clouds, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-71_1024x128_retry_1024x128.png, Arrival: 1769964378.3117533, Deadline: 1769964409, First Start: 1769964451.6361957, First End: 1769964452.8741739, First Score: -1.5309538841247559, First K: 1, 
+Second Start: 1769964477.6925988, 
+Second End: 1769964479.9446914, Second Score: -0.654996931552887, Second K: 1, Retry: True
+
+Prompt: A street vendor selling lanterns, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-98_512x512.png, Arrival: 1769964380.1117532, Deadline: 1769964424, First Start: 1769964478.7708683, First End: 1769964480.4352422, First Score: 1.4262354373931885, First K: 2, Retry: False
+
+Prompt: A samba dancer spinning on a carnival float, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-72_256x1024_retry_256x1024.png, Arrival: 1769964378.3784199, Deadline: 1769964421, First Start: 1769964453.1257675, First End: 1769964454.8735998, First Score: -0.9868453741073608, First K: 2, 
+Second Start: 1769964480.062468, 
+Second End: 1769964482.736962, Second Score: -0.6552450060844421, Second K: 1, Retry: True
+
+Prompt: A clown juggling colorful balls at the circus, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-99_512x256.png, Arrival: 1769964380.1784198, Deadline: 1769964411, First Start: 1769964480.6876647, First End: 1769964482.3743484, First Score: 1.5606168508529663, First K: 4, Retry: False
+
+Prompt: A rabbit sipping tea at sunrise, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-70_256x128_retry_256x128.png, Arrival: 1769964378.2450867, Deadline: 1769964413, First Start: 1769964451.426928, First End: 1769964453.1723597, First Score: -1.1126097440719604, First K: 2, 
+Second Start: 1769964479.8646328, 
+Second End: 1769964483.3453693, Second Score: 1.2305400371551514, Second K: 2, Retry: True
+
+Prompt: A dragon curled atop a pile of ancient books, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-100_1024x128.png, Arrival: 1769964380.2450867, Deadline: 1769964411, First Start: 1769964482.8982596, First End: 1769964484.7229922, First Score: 0.8389706015586853, First K: 4, Retry: False
+
+Prompt: A hummingbird feeding from a red flower, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-102_256x256.png, Arrival: 1769964380.3784199, Deadline: 1769964411, First Start: 1769964484.7886472, First End: 1769964486.1894238, First Score: 1.578330159187317, First K: 1, Retry: False
+
+Prompt: A jazz pianist in a smoky club, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-101_512x1024.png, Arrival: 1769964380.3117533, Deadline: 1769964479, First Start: 1769964484.5870407, First End: 1769964486.709392, First Score: 1.8986315727233887, First K: 1, Retry: False
+
+Prompt: An alien botanist in a glowing greenhouse, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-73_128x256_retry_128x256.png, Arrival: 1769964378.4450865, Deadline: 1769964413, First Start: 1769964455.1215785, First End: 1769964456.850867, First Score: 0.6250708699226379, First K: 4, 
+Second Start: 1769964483.5867195, 
+Second End: 1769964487.2020986, Second Score: 1.0841180086135864, Second K: 4, Retry: True
+
+Prompt: A samurai standing in a bamboo forest, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-106_256x1024.png, Arrival: 1769964380.6450865, Deadline: 1769964423, First Start: 1769964486.976726, First End: 1769964488.9720652, First Score: 1.5723236799240112, First K: 2, Retry: False
+
+Prompt: A fox reading by lantern light, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-104_1024x1024.png, Arrival: 1769964380.5117533, Deadline: 1769964705, First Start: 1769964485.1652887, First End: 1769964489.3713424, First Score: 2.0019876956939697, First K: 1, Retry: False
+
+Prompt: A baker decorating cakes in a French bakery, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-108_512x512.png, Arrival: 1769964380.77842, Deadline: 1769964424, First Start: 1769964488.2380104, First End: 1769964489.5223355, First Score: 1.0178889036178589, First K: 1, Retry: False
+
+Prompt: A jazz band performing in a street corner, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-75_256x256_retry_256x256.png, Arrival: 1769964378.57842, Deadline: 1769964409, First Start: 1769964456.9302957, First End: 1769964458.558045, First Score: 0.6595474481582642, First K: 1, 
+Second Start: 1769964487.1670218, 
+Second End: 1769964489.5070384, Second Score: 0.7987906336784363, Second K: 1, Retry: True
+
+Prompt: A penguin sliding across the ice, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-74_128x128_retry_128x128.png, Arrival: 1769964378.5117533, Deadline: 1769964412, First Start: 1769964456.7757127, First End: 1769964458.672474, First Score: -1.1005250215530396, First K: 2, 
+Second Start: 1769964487.3474727, 
+Second End: 1769964490.7667215, Second Score: -1.1457722187042236, Second K: 2, Retry: True
+
+Prompt: Colorful koi fish swimming in a pond, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-80_512x128_retry_512x128.png, Arrival: 1769964378.9117532, Deadline: 1769964409, First Start: 1769964460.40454, First End: 1769964461.4412336, First Score: -0.5039175748825073, First K: 1, 
+Second Start: 1769964490.7210202, 
+Second End: 1769964492.8816104, Second Score: -0.6204099059104919, Second K: 1, Retry: True
+
+Prompt: A chef flipping pancakes in mid-air, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-111_1024x512.png, Arrival: 1769964380.97842, Deadline: 1769964479, First Start: 1769964491.6954088, First End: 1769964494.6100707, First Score: 1.9284228086471558, First K: 2, Retry: False
+
+Prompt: A painter working on a city mural at sunset, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-114_1024x256.png, Arrival: 1769964381.1784198, Deadline: 1769964424, First Start: 1769964494.0496342, First End: 1769964495.3647578, First Score: 0.9829246401786804, First K: 1, Retry: False
+
+Prompt: A magician pulling a rabbit from a hat, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-77_512x1024_retry_512x1024.png, Arrival: 1769964378.7117534, Deadline: 1769964477, First Start: 1769964457.988021, First End: 1769964460.052751, First Score: -0.5305010676383972, First K: 1, 
+Second Start: 1769964489.6533644, 
+Second End: 1769964495.5569122, Second Score: -0.5897466540336609, Second K: 2, Retry: True
+
+Prompt: A detective chasing a suspect at night, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-81_128x1024_retry_128x1024.png, Arrival: 1769964378.97842, Deadline: 1769964409, First Start: 1769964461.5966055, First End: 1769964463.1943092, First Score: -1.920897126197815, First K: 2, 
+Second Start: 1769964493.02991, 
+Second End: 1769964496.49436, Second Score: -0.5676921010017395, Second K: 2, Retry: True
+
+Prompt: A soccer match under stadium lights, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-84_128x512_retry_128x512.png, Arrival: 1769964379.1784198, Deadline: 1769964410, First Start: 1769964463.7355704, First End: 1769964464.8750417, First Score: -0.3319705128669739, First K: 1, 
+Second Start: 1769964496.945311, 
+Second End: 1769964499.1466048, Second Score: 0.028368676081299782, Second K: 1, Retry: True
+
+Prompt: A fisherman showing off his catch, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-83_128x256_retry_128x256.png, Arrival: 1769964379.1117532, Deadline: 1769964414, First Start: 1769964463.5252259, First End: 1769964465.116871, First Score: -1.7306153774261475, First K: 2, 
+Second Start: 1769964497.1630726, 
+Second End: 1769964499.4932187, Second Score: -0.8278043270111084, Second K: 1, Retry: True
+
+Prompt: A raccoon chef in a cozy kitchen, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-86_1024x128_retry_1024x128.png, Arrival: 1769964379.3117533, Deadline: 1769964410, First Start: 1769964467.0160499, First End: 1769964468.059757, First Score: -0.40703752636909485, First K: 1, 
+Second Start: 1769964497.3789308, 
+Second End: 1769964499.6548722, Second Score: 0.3285596966743469, Second K: 1, Retry: True
+
+Prompt: A couple dancing tango in the rain, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-116_512x1024.png, Arrival: 1769964381.3117533, Deadline: 1769964480, First Start: 1769964497.2684624, First End: 1769964500.5967164, First Score: 1.6948554515838623, First K: 2, Retry: False
+
+Prompt: A mouse reading a tiny book by candlelight, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-120_256x128.png, Arrival: 1769964381.57842, Deadline: 1769964416, First Start: 1769964499.691027, First End: 1769964501.38072, First Score: 0.7372555136680603, First K: 2, Retry: False
+
+Prompt: A chef tossing pizza dough, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-91_128x128_retry_128x128.png, Arrival: 1769964379.6450865, Deadline: 1769964413, First Start: 1769964475.4869144, First End: 1769964476.535086, First Score: -1.8152440786361694, First K: 1, 
+Second Start: 1769964500.2143102, 
+Second End: 1769964502.3556454, Second Score: 1.0518214702606201, Second K: 1, Retry: True
+
+Prompt: Lanterns floating on a calm river at night, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-119_1024x1024.png, Arrival: 1769964381.5117533, Deadline: 1769964706, First Start: 1769964499.2953632, First End: 1769964503.575343, First Score: 1.6047767400741577, First K: 1, Retry: False
+
+Prompt: A dog leaping to catch a frisbee, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-90_512x1024_retry_512x1024.png, Arrival: 1769964379.57842, Deadline: 1769964478, First Start: 1769964472.9662154, First End: 1769964475.8620424, First Score: 0.3733054995536804, First K: 4, 
+Second Start: 1769964499.982513, 
+Second End: 1769964505.6597257, Second Score: 0.07917208224534988, Second K: 2, Retry: True
+
+Prompt: A group of hikers on a mountain trail, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-125_1024x512.png, Arrival: 1769964381.9117532, Deadline: 1769964480, First Start: 1769964503.393842, First End: 1769964506.2645218, First Score: 1.2882202863693237, First K: 4, Retry: False
+
+Prompt: A violinist playing in a candlelit room, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-126_256x256.png, Arrival: 1769964381.97842, Deadline: 1769964412, First Start: 1769964505.9347458, First End: 1769964507.7706952, First Score: 1.8499213457107544, First K: 2, Retry: False
+
+Prompt: Mermaids singing on ocean rocks, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-129_512x512.png, Arrival: 1769964382.1784198, Deadline: 1769964426, First Start: 1769964507.1417775, First End: 1769964508.414184, First Score: 1.0347917079925537, First K: 1, Retry: False
+
+Prompt: Knights jousting at a festival, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-95_1024x512_retry_1024x512.png, Arrival: 1769964379.9117532, Deadline: 1769964478, First Start: 1769964477.134043, First End: 1769964479.5191367, First Score: -0.5544682741165161, First K: 1, 
+Second Start: 1769964505.9131212, 
+Second End: 1769964512.036672, Second Score: 0.18779392540454865, Second K: 4, Retry: True
+
+Prompt: A tightrope walker above a cityscape, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-131_512x1024.png, Arrival: 1769964382.3117533, Deadline: 1769964481, First Start: 1769964510.3699818, First End: 1769964513.2177196, First Score: 1.8880205154418945, First K: 2, Retry: False
+
+Prompt: A bear fishing at the riverbank, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-97_128x1024_retry_128x1024.png, Arrival: 1769964380.0450866, Deadline: 1769964411, First Start: 1769964478.4457378, First End: 1769964479.7433507, First Score: 0.3666931092739105, First K: 1, 
+Second Start: 1769964511.6460168, 
+Second End: 1769964514.0105643, Second Score: 1.1640384197235107, Second K: 1, Retry: True
+
+Prompt: An astronaut floating beside a space station, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-103_128x512_retry_128x512.png, Arrival: 1769964380.4450865, Deadline: 1769964411, First Start: 1769964484.9462235, First End: 1769964486.0995996, First Score: -0.6279240250587463, First K: 1, 
+Second Start: 1769964511.8189843, 
+Second End: 1769964514.154827, Second Score: 0.11367616057395935, Second K: 1, Retry: True
+
+Prompt: Children building a sandcastle on the beach, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-105_512x128_retry_512x128.png, Arrival: 1769964380.57842, Deadline: 1769964411, First Start: 1769964485.8654044, First End: 1769964487.1009948, First Score: -0.8834623694419861, First K: 1, 
+Second Start: 1769964511.977915, 
+Second End: 1769964514.1252437, Second Score: 0.40877071022987366, Second K: 1, Retry: True
+
+Prompt: A boy flying a red kite in the wind, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-134_1024x512.png, Arrival: 1769964382.5117533, Deadline: 1769964481, First Start: 1769964513.2082157, First End: 1769964515.8002126, First Score: 1.4855372905731201, First K: 2, Retry: False
+
+Prompt: A train traveling through snowy mountains, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-107_128x256_retry_128x256.png, Arrival: 1769964380.7117534, Deadline: 1769964415, First Start: 1769964487.2031367, First End: 1769964488.8684046, First Score: -0.28708842396736145, First K: 1, 
+Second Start: 1769964514.4196124, 
+Second End: 1769964518.0938773, Second Score: 0.34160441160202026, Second K: 4, Retry: True
+
+Prompt: A medieval castle on a rocky island, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-135_512x1024.png, Arrival: 1769964382.57842, Deadline: 1769964481, First Start: 1769964516.0270288, First End: 1769964518.863085, First Score: 1.0871156454086304, First K: 4, Retry: False
+
+Prompt: A robot watering a rooftop garden, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-109_128x128_retry_128x128.png, Arrival: 1769964380.8450866, Deadline: 1769964414, First Start: 1769964488.739185, First End: 1769964489.7455275, First Score: -1.1485153436660767, First K: 1, 
+Second Start: 1769964518.0113664, 
+Second End: 1769964520.128971, Second Score: -0.43922704458236694, Second K: 1, Retry: True
+
+Prompt: A circus tent lit under a starry sky, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-141_1024x256.png, Arrival: 1769964382.97842, Deadline: 1769964425, First Start: 1769964522.2968307, First End: 1769964523.7169688, First Score: 1.3413705825805664, First K: 1, Retry: False
+
+Prompt: A parade of elephants crossing a savannah, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-110_128x1024_retry_128x1024.png, Arrival: 1769964380.9117532, Deadline: 1769964411, First Start: 1769964490.0195165, First End: 1769964491.8305082, First Score: 0.21247577667236328, First K: 4, 
+Second Start: 1769964520.32012, 
+Second End: 1769964524.127649, Second Score: -0.1854611486196518, Second K: 4, Retry: True
+
+Prompt: A superhero flying above a skyline at dusk, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-142_1024x512.png, Arrival: 1769964383.0450866, Deadline: 1769964482, First Start: 1769964523.983532, First End: 1769964526.8580534, First Score: 1.8944697380065918, First K: 4, Retry: False
+
+Prompt: A ballet dancer tying her slippers backstage, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-112_256x1024_retry_256x1024.png, Arrival: 1769964381.0450866, Deadline: 1769964424, First Start: 1769964491.9640272, First End: 1769964493.9500358, First Score: -1.123950481414795, First K: 2, 
+Second Start: 1769964523.9688623, 
+Second End: 1769964527.610295, Second Score: -1.756845235824585, Second K: 2, Retry: True
+
+Prompt: A flock of butterflies over wildflowers, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-144_512x256.png, Arrival: 1769964383.1784198, Deadline: 1769964414, First Start: 1769964526.6366777, First End: 1769964527.6926687, First Score: 0.7767828106880188, First K: 1, Retry: False
+
+Prompt: A mountain cabin on a snowy night, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-146_1024x128.png, Arrival: 1769964383.3117533, Deadline: 1769964414, First Start: 1769964529.78945, First End: 1769964530.8638444, First Score: 1.0600504875183105, First K: 1, Retry: False
+
+Prompt: A school of neon fish swimming in the deep sea, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-115_512x128_retry_512x128.png, Arrival: 1769964381.2450867, Deadline: 1769964412, First Start: 1769964495.613407, First End: 1769964497.3090372, First Score: -0.5615177750587463, First K: 4, 
+Second Start: 1769964531.4665155, 
+Second End: 1769964535.0637367, Second Score: 0.4787330627441406, Second K: 4, Retry: True
+
+Prompt: A scuba diver exploring a sunken ship, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-113_256x128_retry_256x128.png, Arrival: 1769964381.1117532, Deadline: 1769964416, First Start: 1769964493.7157233, First End: 1769964494.775091, First Score: -0.033249013125896454, First K: 1, 
+Second Start: 1769964527.8268805, 
+Second End: 1769964535.119008, Second Score: 0.36960890889167786, Second K: 4, Retry: True
+
+Prompt: A librarian sorting ancient manuscripts, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-117_256x256_retry_256x256.png, Arrival: 1769964381.3784199, Deadline: 1769964412, First Start: 1769964497.5274718, First End: 1769964499.158375, First Score: -0.6317817568778992, First K: 2, 
+Second Start: 1769964535.0107772, 
+Second End: 1769964537.4267693, Second Score: -1.5409364700317383, Second K: 1, Retry: True
+
+Prompt: A wolf howling on a snowy cliff, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-118_128x512_retry_128x512.png, Arrival: 1769964381.4450865, Deadline: 1769964412, First Start: 1769964499.0915177, First End: 1769964500.3337483, First Score: -0.8663209080696106, First K: 1, 
+Second Start: 1769964535.173528, 
+Second End: 1769964537.5192778, Second Score: -2.1577579975128174, Second K: 1, Retry: True
+
+Prompt: A circus acrobat swinging on a trapeze, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-121_512x512_retry_512x512.png, Arrival: 1769964381.6450865, Deadline: 1769964425, First Start: 1769964500.4452634, First End: 1769964501.735714, First Score: 0.45256274938583374, First K: 1, 
+Second Start: 1769964535.443042, 
+Second End: 1769964539.218518, Second Score: 0.8254163861274719, Second K: 2, Retry: True
+
+Prompt: A jazz singer performing onstage, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-123_512x128_retry_512x128.png, Arrival: 1769964381.77842, Deadline: 1769964412, First Start: 1769964501.6250691, First End: 1769964502.8445811, First Score: -2.254002809524536, First K: 1, 
+Second Start: 1769964537.1755614, 
+Second End: 1769964539.5026076, Second Score: -0.8172328472137451, Second K: 1, Retry: True
+
+Prompt: A fox cub peeking out from a hollow log, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-127_128x128_retry_128x128.png, Arrival: 1769964382.0450866, Deadline: 1769964416, First Start: 1769964506.094593, First End: 1769964507.7465608, First Score: -1.6637150049209595, First K: 1, 
+Second Start: 1769964539.6464891, 
+Second End: 1769964541.8734586, Second Score: -1.6848360300064087, Second K: 1, Retry: True
+
+Prompt: A panda eating bamboo in the rain, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-124_128x1024_retry_128x1024.png, Arrival: 1769964381.8450866, Deadline: 1769964412, First Start: 1769964501.855157, First End: 1769964502.8977566, First Score: -2.240229606628418, First K: 1, 
+Second Start: 1769964539.037156, 
+Second End: 1769964541.9480417, Second Score: -2.0040321350097656, Second K: 1, Retry: True
+
+Prompt: A skier jumping over a snow-covered slope, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-122_1024x256_retry_1024x256.png, Arrival: 1769964381.7117534, Deadline: 1769964424, First Start: 1769964501.3058689, First End: 1769964503.1200032, First Score: -0.2874974310398102, First K: 1, 
+Second Start: 1769964539.4352343, 
+Second End: 1769964543.078309, Second Score: 0.2417682707309723, Second K: 2, Retry: True
+
+Prompt: A chef garnishing a plate of pasta, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-128_256x1024_retry_256x1024.png, Arrival: 1769964382.1117532, Deadline: 1769964425, First Start: 1769964506.3717613, First End: 1769964507.82482, First Score: 0.096625916659832, First K: 1, 
+Second Start: 1769964541.316252, 
+Second End: 1769964544.022507, Second Score: 0.2757958769798279, Second K: 1, Retry: True
+
+Prompt: A gardener trimming bonsai trees, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-130_128x256_retry_128x256.png, Arrival: 1769964382.2450867, Deadline: 1769964417, First Start: 1769964508.7046251, First End: 1769964510.453023, First Score: -1.809818983078003, First K: 4, 
+Second Start: 1769964542.9208286, 
+Second End: 1769964546.2994125, Second Score: 0.5881413817405701, Second K: 2, Retry: True
+
+Prompt: A sandcastle competition on the beach, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-132_1024x128_retry_1024x128.png, Arrival: 1769964382.3784199, Deadline: 1769964413, First Start: 1769964510.610663, First End: 1769964513.0518153, First Score: -0.9214259386062622, First K: 2, 
+Second Start: 1769964546.542108, 
+Second End: 1769964550.2186155, Second Score: -0.6603036522865295, Second K: 4, Retry: True
+
+Prompt: A baker kneading dough on a floured table, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-133_256x256_retry_256x256.png, Arrival: 1769964382.4450865, Deadline: 1769964413, First Start: 1769964512.1777654, First End: 1769964513.802086, First Score: 0.5802361369132996, First K: 2, 
+Second Start: 1769964550.141667, 
+Second End: 1769964552.3958333, Second Score: 0.5408142805099487, Second K: 1, Retry: True
+
+Prompt: A busker performing magic tricks, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-137_128x256_retry_128x256.png, Arrival: 1769964382.7117534, Deadline: 1769964417, First Start: 1769964518.6978855, First End: 1769964519.6887999, First Score: -1.9660671949386597, First K: 1, 
+Second Start: 1769964550.2952938, 
+Second End: 1769964552.536567, Second Score: -1.756982684135437, Second K: 1, Retry: True
+
+Prompt: A coral reef bustling with sea life, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-136_256x128_retry_256x128.png, Arrival: 1769964382.6450865, Deadline: 1769964417, First Start: 1769964518.5406342, First End: 1769964520.068793, First Score: 0.16049957275390625, First K: 2, 
+Second Start: 1769964550.4565647, 
+Second End: 1769964552.6459064, Second Score: -0.13469251990318298, Second K: 1, Retry: True
+
+Prompt: A grandmother knitting in a rocking chair, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-138_512x128_retry_512x128.png, Arrival: 1769964382.77842, Deadline: 1769964413, First Start: 1769964520.3087554, First End: 1769964522.0463746, First Score: -0.9213235378265381, First K: 4, 
+Second Start: 1769964552.9245691, 
+Second End: 1769964556.495533, Second Score: -1.16106116771698, Second K: 4, Retry: True
+
+Prompt: A sunset behind wind turbines in a field, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-139_128x1024_retry_128x1024.png, Arrival: 1769964382.8450866, Deadline: 1769964413, First Start: 1769964521.9552882, First End: 1769964523.080356, First Score: -0.3773362934589386, First K: 1, 
+Second Start: 1769964556.4285052, 
+Second End: 1769964558.703279, Second Score: -0.4254421591758728, Second K: 1, Retry: True
+
+Prompt: A puppy playing in a pile of autumn leaves, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-143_128x128_retry_128x128.png, Arrival: 1769964383.1117532, Deadline: 1769964417, First Start: 1769964526.4812937, First End: 1769964527.4513965, First Score: -0.39573416113853455, First K: 1, 
+Second Start: 1769964556.7504292, 
+Second End: 1769964559.0379832, Second Score: -0.24892568588256836, Second K: 1, Retry: True
+
+Prompt: A festival with colorful lanterns and dancers, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-140_512x512_retry_512x512.png, Arrival: 1769964382.9117532, Deadline: 1769964426, First Start: 1769964522.1199636, First End: 1769964523.4865863, First Score: 0.5552828311920166, First K: 1, 
+Second Start: 1769964556.5825708, 
+Second End: 1769964559.2726717, Second Score: 1.6165308952331543, Second K: 1, Retry: True
+
+Prompt: A kangaroo boxing with gloves on, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-147_128x256_retry_128x256.png, Arrival: 1769964383.3784199, Deadline: 1769964418, First Start: 1769964531.070597, First End: 1769964534.4715102, First Score: -0.6776743531227112, First K: 4, 
+Second Start: 1769964559.0743964, 
+Second End: 1769964561.5841498, Second Score: 0.16480377316474915, Second K: 1, Retry: True
+
+Prompt: A street food vendor making dumplings, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-148_256x512_retry_256x512.png, Arrival: 1769964383.4450865, Deadline: 1769964414, First Start: 1769964532.7169974, First End: 1769964534.579045, First Score: 0.3525678813457489, First K: 4, 
+Second Start: 1769964559.37261, 
+Second End: 1769964561.7238455, Second Score: -0.2701071798801422, Second K: 1, Retry: True
+
+Prompt: A steam train crossing a stone viaduct, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-145_256x1024_retry_256x1024.png, Arrival: 1769964383.2450867, Deadline: 1769964426, First Start: 1769964527.937329, First End: 1769964529.9590087, First Score: 0.2525932788848877, First K: 4, 
+Second Start: 1769964558.9443762, 
+Second End: 1769964562.7628984, Second Score: 0.16760456562042236, Second K: 2, Retry: True
+
+Prompt: A dragonfly on a lily pad, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-149_512x128_retry_512x128.png, Arrival: 1769964383.5117533, Deadline: 1769964414, First Start: 1769964534.379143, First End: 1769964535.4113078, First Score: -1.19600248336792, First K: 1, 
+Second Start: 1769964561.232123, 
+Second End: 1769964563.4120743, Second Score: -1.768633246421814, Second K: 1, Retry: True
+
+Prompt: A windsurfer riding a big blue wave, Image: /home/infer/liuyijun/Hetu-DiT/scripts/results/stable_diffusion_3_result_task-task-150_1024x1024_retry_1024x1024.png, Arrival: 1769964383.57842, Deadline: 1769964708, First Start: 1769964534.615647, First End: 1769964539.099732, First Score: 0.6046670079231262, First K: 2, 
+Second Start: 1769964561.7006485, 
+Second End: 1769964570.102775, Second Score: 1.1249198913574219, Second K: 1, Retry: True
 
